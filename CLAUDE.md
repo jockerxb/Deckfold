@@ -1,0 +1,45 @@
+# AppDeck
+
+macOS 启动器，替代被 Tahoe 删掉的 Launchpad。自用，macOS 14+，不上架。
+
+## 工作约定
+- **先讨论再动手**。用户提问或提想法时只讨论，明确说「做」才改代码
+- **只验证改动的模块**，`all` 只在发版或动到跨模块数据时跑
+- UI 和视觉由用户验收，不截图自检
+- 行为和外观以旧 macOS Launchpad 为准，拿不准就问
+- git 只在本机，**不上传**，上传前要用户确认并完成 BACKLOG 的「开源前要做」
+
+## 结构（SwiftPM，不用 .xcodeproj）
+- `Sources/AppDeckCore`：布局模型、扫描、匹配、搜索、存储、旧 Launchpad 导入、壁纸来源。不依赖界面
+- `Sources/AppDeckUI`：面板、网格、拖拽状态机（`LauncherView`）、热键、壁纸、目录监听、`AppController`
+- `Sources/AppDeck`：入口
+- `Sources/AppDeckCheck`：自检（Command Line Tools 不带 XCTest）
+
+## 命令
+- 打包：`./make-app.sh` → `dist/AppDeck.app`。「应用程序」里的那份要另外复制
+- 自检：`swift run -c release AppDeckCheck core|wallpaper|watcher|ui|pinch`；`live` 用真实数据只读核对
+- 图标：`python3 design/icons/make_icon_E.py design/icons`，选用 `E-玻璃轻.png`
+
+## 数据
+- `~/Library/Application Support/AppDeck/`：`layout.json`、`config.json`（快捷键）、`backups/`
+- `backup/` 是旧 Launchpad 数据库的备份，只读，不要删，不要进 git
+
+## 容易踩的坑
+- **标识不能只用 bundle ID**：有 App 没有 ID（Steam 快捷方式），也有重复 ID。用 UUID + 路径 + ID
+- **卸载只隐藏**，不从布局删除。涉及位置的操作都按「可见项」计数
+- Info.plist 必须声明 `CFBundleLocalizations`，否则 App 名称是英文
+- 面板 level 用 `.popUpMenu`，不用 `.screenSaver`，否则会压住输入法候选窗
+- 输入法组词时（`hasMarkedText`）不能拦截 ⏎ 和 Esc
+- 航拍动态壁纸时，系统 API 只返回占位图，要读壁纸配置
+- 嵌套函数捕获局部 `var` 计数，Swift 5.10 会误判恒为 0，release 下出错。留意 `will never be executed` 警告
+- 后台型（`LSUIElement` + `.accessory`）：不进 ⌘Tab，没有小圆点。主菜单故意不放 ⌘Q、⌘H
+- 功能入口在启动器右上角「⋯」，和菜单栏图标（默认关闭，`showMenuBarIcon`，左右键都弹菜单）共用 `MainMenu`
+- 四指捏合用私有框架 MultitouchSupport（`Trackpad`），默认关闭（`pinchToOpen`）。只能旁听，拦不住系统手势；唤醒和插拔后必须重连
+- 捏合界线按实测定：捏 75%、张 135%。四指上下滑最大到 127%，张开的界线不能再低
+- 没有「退出」入口，开发时用 `pkill -x AppDeck`
+- 测焦点前先确认屏幕没锁：锁屏时前台是 `loginwindow`，结果无效
+- 鼠标事件必须都命中 `LauncherView`（`hitTest`），否则拖出文件夹后事件丢失、图标卡住。自检直接调 `mouseDown` 测不出来，要走 `window.sendEvent`（`dispatchChecks`）
+- 位移动画用 `Spring`（叠加式），不要用 `animator()`，途中再移动会跳
+- 拖拽时的 Timer 要加到 `.common` 模式
+
+待办和已知不足见 `BACKLOG.md`。

@@ -1,0 +1,303 @@
+import AppKit
+import AppDeckCore
+import AppDeckUI
+
+/// 用合成事件驱动真实的 LauncherView（不显示窗口、不碰用户数据）。
+func uiChecks() {
+    _ = NSApplication.shared
+    let apps = (0..<80).map { i -> InstalledApp in
+        let n = String(format: "A%02d", i)
+        return InstalledApp(path: "/Applications/\(n).app", bundleID: "t." + n, name: n, category: i == 6 ? "public.app-category.utilities" : nil)
+    }
+    let model = AppModel(installed: apps)
+    let v = LauncherView(model: model)
+    let w = OverlayPanel()
+    w.setFrame(NSRect(x: 0, y: 0, width: 1512, height: 982), display: false)
+    w.contentView = v
+    v.layoutSubtreeIfNeeded()
+    var launched: [String] = [], closed = 0
+    v.onLaunch = { launched.append($0.name) }
+    v.onClose = { closed += 1 }
+
+    func spin(_ t: TimeInterval) { RunLoop.main.run(until: Date().addingTimeInterval(t)) }
+    func send(_ type: NSEvent.EventType, _ p: NSPoint) {
+        let e = NSEvent.mouseEvent(with: type, location: v.convert(p, to: nil), modifierFlags: [], timestamp: 0,
+                                   windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+        switch type {
+        case .leftMouseDown: v.mouseDown(with: e)
+        case .leftMouseUp: v.mouseUp(with: e)
+        default: v.mouseDragged(with: e)
+        }
+    }
+    func click(_ p: NSPoint) { send(.leftMouseDown, p); send(.leftMouseUp, p); spin(0.4) }
+    func id(_ n: String) -> UUID { model.layout.allRefs.first { $0.name == n }!.id }
+    func at(_ n: String) -> NSPoint { v.center(of: id(n))! }
+    func drag(_ from: NSPoint, _ path: [(NSPoint, TimeInterval)]) {
+        send(.leftMouseDown, from)
+        for (p, t) in path { send(.leftMouseDragged, p); spin(t) }
+        send(.leftMouseUp, path.last!.0)
+        spin(0.4)
+    }
+    func cmd(_ s: String) { _ = v.control(v.searchField, textView: NSTextView(), doCommandBy: Selector((s))) }
+    func type(_ s: String) {
+        v.searchField.stringValue = s
+        v.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: v.searchField))
+    }
+    func page(_ i: Int) -> [String] { names(model.layout.pages[i]) }
+    func intact(_ m: String, line: Int = #line) {
+        check(model.layout.allRefs.count == 80 && Set(model.layout.allRefs.map(\.name)).count == 80, "不丢不重：" + m, line: line)
+    }
+
+    check(v.pageCount == 3 && v.visibleTitles.count == 35, "分页显示")
+    click(at("A08"))
+    check(launched == ["A08"], "点击启动 \(launched)")
+    click(NSPoint(x: 20, y: 500))
+    check(closed == 1, "点空白关闭")
+
+    send(.leftMouseDown, at("A09")); check(v.hasPressedTile, "按下变暗")
+    v.rightMouseDown(with: NSEvent.mouseEvent(with: .rightMouseDown, location: v.convert(NSPoint(x: 20, y: 500), to: nil), modifierFlags: [], timestamp: 0,
+                                              windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!)
+    check(!v.hasPressedTile, "右键打断后恢复")
+    send(.leftMouseUp, at("A09")); check(launched.count == 1 && closed == 1, "被打断的点击不生效")
+    send(.leftMouseDown, at("A09")); v.prepareToShow(); check(!v.hasPressedTile, "按住时关闭也恢复")
+    send(.leftMouseUp, at("A09")); check(launched.count == 1, "关闭后松手不启动")
+    // 键盘
+    cmd("moveRight:"); cmd("moveRight:"); cmd("moveDown:")
+    check(v.selectedTitle == "A08", "方向键 \(v.selectedTitle ?? "-")")
+    cmd("insertNewline:")
+    check(launched.last == "A08" && launched.count == 2, "⏎ 启动选中项")
+    cmd("moveToRightEndOfLine:"); check(v.currentPage == 1, "⌘→")
+    cmd("moveToLeftEndOfLine:"); check(v.currentPage == 0, "⌘←")
+    type("a42"); check(v.visibleTitles == ["A42"] && v.selectedTitle == "A42", "搜索")
+    cmd("insertNewline:"); check(launched.last == "A42", "搜索后 ⏎")
+    cmd("cancelOperation:"); check(v.query.isEmpty && closed == 1 && v.visibleTitles.count == 35, "Esc 先清空搜索")
+    cmd("cancelOperation:"); check(closed == 2, "Esc 再关闭")
+    let ime = NSTextView()
+    ime.setMarkedText("wei", selectedRange: NSRange(location: 3, length: 0), replacementRange: NSRange(location: 0, length: 0))
+    check(!v.control(v.searchField, textView: ime, doCommandBy: #selector(NSResponder.insertNewline(_:)))
+        && !v.control(v.searchField, textView: ime, doCommandBy: #selector(NSResponder.cancelOperation(_:))), "输入法组词时不拦截 ⏎ / Esc")
+
+    spin(0.4)
+    // 拖拽重排：A00 放到 A03 右侧
+    let gap = (at("A01").x - at("A00").x) / 2
+    let a3 = at("A03")
+    drag(at("A00"), [(NSPoint(x: a3.x + gap * 0.85, y: a3.y), 0.4)])
+    check(Array(page(0).prefix(5)) == ["A01", "A02", "A03", "A00", "A04"], "拖拽重排 \(page(0).prefix(5))")
+    drag(at("A00"), [(NSPoint(x: at("A01").x - gap * 0.85, y: at("A01").y), 0.4)])
+    check(Array(page(0).prefix(3)) == ["A00", "A01", "A02"], "向前拖 \(page(0).prefix(3))")
+    intact("重排")
+    // 点空白拖动翻页
+    let blank = NSPoint(x: 700, y: 960)
+    drag(blank, [(NSPoint(x: 500, y: 960), 0.05), (NSPoint(x: 150, y: 960), 0.05)])
+    check(v.currentPage == 1, "拖空白翻页")
+    cmd("moveToBeginningOfLine:"); spin(0.4)
+    // 叠放创建文件夹
+    drag(at("A05"), [(at("A06"), 0.4)])
+    check(page(0)[5] == "[工具]", "叠放建文件夹，按类别起名 \(page(0).prefix(7))")
+    check(v.isFolderOpen && v.visibleTitles == ["A06", "A05"], "新建后自动展开")
+    check(v.folderTitle.currentEditor()?.selectedRange.length == 2, "新建后光标在名字上并全选")
+    _ = v.control(v.folderTitle, textView: NSTextView(), doCommandBy: #selector(NSResponder.cancelOperation(_:)))
+    check(v.isFolderOpen && v.folderTitle.currentEditor() == nil, "名字上按 Esc 只退出编辑")
+    cmd("cancelOperation:"); spin(0.4)
+    check(!v.isFolderOpen && closed == 2, "Esc 只收起文件夹")
+    intact("建文件夹")
+    func folder() -> Folder? { for case .folder(let f) in model.layout.pages.joined() { return f }; return nil }
+    // 拖入、快速松手也算数
+    drag(at("A07"), [(v.center(of: folder()!.id)!, 0.02)])
+    check(folder()!.apps.map(\.name) == ["A06", "A05", "A07"], "拖入文件夹 \(folder()!.apps.map(\.name))")
+    // 打开、改名、文件夹内启动
+    click(v.center(of: folder()!.id)!)
+    check(v.isFolderOpen && v.visibleTitles == ["A06", "A05", "A07"], "打开文件夹")
+    v.folderTitle.stringValue = "常用"
+    v.controlTextDidEndEditing(Notification(name: NSControl.textDidEndEditingNotification, object: v.folderTitle))
+    check(folder()!.name == "常用", "改名")
+    click(at("A05")); check(launched.last == "A05", "文件夹内启动")
+    // 文件夹内重排
+    drag(at("A06"), [(NSPoint(x: at("A07").x + 60, y: at("A07").y), 0.4)])
+    check(folder()!.apps.map(\.name) == ["A05", "A07", "A06"], "文件夹内重排 \(folder()!.apps.map(\.name))")
+    check(v.isFolderOpen, "重排后文件夹仍开着")
+    // 拖出到主网格：落在 A00 左侧
+    drag(at("A07"), [(NSPoint(x: 760, y: 900), 0.5), (NSPoint(x: 400, y: 800), 0.3), (NSPoint(x: 125, y: 190), 0.4)])
+    check(!v.isFolderOpen && folder()!.apps.map(\.name) == ["A05", "A06"], "拖出文件夹 \(folder()!.apps.map(\.name))")
+    check(page(0).first == "A07", "拖出后的位置 \(page(0).prefix(3))")
+    intact("拖出文件夹")
+    // 拖拽中 Esc 取消
+    let before = model.layout
+    send(.leftMouseDown, at("A10")); send(.leftMouseDragged, at("A20")); spin(0.4)
+    cmd("cancelOperation:")
+    send(.leftMouseUp, at("A20")); spin(0.3)
+    check(model.layout == before && closed == 2 && !v.isDragging, "拖拽中 Esc 只取消拖拽")
+    // 拖到边缘跨页
+    drag(at("A10"), [(NSPoint(x: 1505, y: 480), 0.9), (NSPoint(x: 700, y: 480), 0.4)])
+    check(page(1).contains("A10") && !page(0).contains("A10") && v.currentPage == 1, "跨页拖拽")
+    intact("跨页")
+    // 拖到末尾新页
+    cmd("moveToEndOfLine:"); spin(0.4)
+    let n = model.layout.pages.count
+    let last = page(n - 1).last!
+    drag(at(last), [(NSPoint(x: 1505, y: 480), 0.9), (NSPoint(x: 700, y: 480), 0.4)])
+    check(model.layout.pages.count == n + 1 && page(n) == [last], "拖出新页 \(model.layout.pages.map(\.count))")
+    intact("新页")
+    // 拖空一页后自动回收
+    drag(at(last), [(NSPoint(x: 5, y: 480), 0.9), (NSPoint(x: 700, y: 480), 0.4)])
+    check(model.layout.pages.count == n && v.currentPage == n - 1, "空页回收 \(model.layout.pages.map(\.count)) 第\(v.currentPage)页")
+    intact("空页回收")
+    // 清空文件夹
+    v.prepareToShow()
+    while v.currentPage > 0 { cmd("moveToBeginningOfLine:") }
+    spin(0.4)
+    // 停在文件夹上自动展开，放到指定位置
+    drag(at("A01"), [(v.center(of: folder()!.id)!, 1.0), (NSPoint(x: 760, y: 500), 0.1)])
+    check(v.isFolderOpen && folder()!.apps.count == 3 && folder()!.apps.contains { $0.name == "A01" }, "停留展开后放入 \(folder()!.apps.map(\.name))")
+    intact("停留展开")
+    // 展开后又拖出来：等于没放进去
+    click(NSPoint(x: 760, y: 930))
+    let keep = folder()!.apps.map(\.name)
+    drag(at("A02"), [(v.center(of: folder()!.id)!, 1.0), (NSPoint(x: 760, y: 900), 0.5), (NSPoint(x: 125, y: 190), 0.4)])
+    check(!v.isFolderOpen && folder()!.apps.map(\.name) == keep && page(0).first == "A02", "展开后拖出来 \(page(0).prefix(3))")
+    intact("展开后拖出")
+    // 展开后按 Esc：恢复原样
+    let beforeSpring = model.layout
+    send(.leftMouseDown, at("A03")); send(.leftMouseDragged, v.center(of: folder()!.id)!); spin(1.0)
+    check(v.isFolderOpen && v.isDragging, "拖拽中展开")
+    cmd("cancelOperation:"); send(.leftMouseUp, NSPoint(x: 760, y: 500)); spin(0.3)
+    check(model.layout == beforeSpring, "展开后取消，布局不变")
+    v.prepareToShow(); spin(0.3)
+    // 拖到只剩一个：解散
+    for _ in 0..<2 {
+        click(v.center(of: folder()!.id)!)
+        let name = folder()!.apps[0].name
+        drag(at(name), [(NSPoint(x: 760, y: 900), 0.5), (NSPoint(x: 125, y: 190), 0.4)])
+    }
+    check(folder() == nil, "只剩一个时解散")
+    intact("清空文件夹")
+    // 搜索时打开文件夹、有文件夹时输入文字
+    drag(at(page(0)[1]), [(at(page(0)[2]), 0.4)])
+    check(v.isFolderOpen && folder()?.name == "未命名", "没有类别时叫未命名")
+    type("a79"); check(!v.isFolderOpen && v.visibleTitles == ["A79"], "文件夹里直接输入即搜索")
+    v.prepareToShow(); check(v.query.isEmpty && v.visibleTitles.count > 1, "再次呼出时清空")
+    // 右键菜单
+    spin(0.4)
+    func titles(_ p: NSPoint) -> [String] { v.contextMenu(at: p)?.items.filter { !$0.isSeparatorItem }.map(\.title) ?? [] }
+    func pick(_ p: NSPoint, _ t: String) { let m = v.contextMenu(at: p)!; m.performActionForItem(at: m.indexOfItem(withTitle: t)); spin(0.4) }
+    var revealed: [String] = []
+    v.onReveal = { revealed.append($0.name) }
+    let some = page(0)[0]
+    check(titles(at(some)) == ["打开", "在访达中显示", "从主屏幕移除"], "App 菜单 \(titles(at(some)))")
+    check(titles(v.center(of: folder()!.id)!) == ["打开", "重命名"], "文件夹菜单")
+    // 空白处菜单
+    var pinchState: Bool?
+    var toggled = 0, shownAll: [UUID] = []
+    v.moreMenu = { MainMenu.build(hasRemoved: !model.hiddenApps.isEmpty, pinch: pinchState, iconShown: toggled % 2 == 1,
+        showAll: { shownAll = model.showAllHidden(); if shownAll.count == 1 { v.locate(shownAll[0]) } }, togglePinch: { pinchState!.toggle() }, toggleIcon: { toggled += 1 }) }
+    func mTitles() -> [String] { v.moreMenu!()!.items.map(\.title) }
+    func mPick(_ t: String) { let m = v.moreMenu!()!; m.performActionForItem(at: m.indexOfItem(withTitle: t)); spin(0.4) }
+    let empty = NSPoint(x: 20, y: 500)
+    check(mTitles() == ["菜单栏显示图标"], "没有移除的 App 时只有一项 \(mTitles())")
+    check(v.moreMenu!()!.items[0].state == .off, "默认不勾选")
+    mPick("菜单栏显示图标"); check(toggled == 1 && v.moreMenu!()!.items[0].state == .on, "切换后勾选")
+    pinchState = false
+    check(mTitles() == ["四指捏合打开", "菜单栏显示图标"] && v.moreMenu!()!.items[0].state == .off, "接口可用才有捏合，默认不勾选")
+    mPick("四指捏合打开"); check(pinchState == true && v.moreMenu!()!.items[0].state == .on, "捏合开关")
+    pinchState = nil
+    // 右上角「⋯」
+    var menus: [(NSMenu, NSPoint)] = []
+    v.presentMenu = { menus.append(($0, $1)) }
+    let mf = v.moreFrame!, mp = NSPoint(x: mf.midX, y: mf.midY)
+    check(mf.maxX <= 1512 && mf.midY == 24 + 14 + 14, "按钮在右上角，与搜索框同一行 \(mf)")
+    click(mp)
+    check(menus.count == 1 && menus[0].0.items.map(\.title) == ["菜单栏显示图标"] && closed == 2, "点按钮弹出同一个菜单，启动器不关闭")
+    check(menus[0].1.x + menus[0].0.size.width <= 1512, "菜单不超出屏幕")
+    type("a7"); check(v.moreFrame != nil, "搜索时照常显示"); v.prepareToShow()
+    click(v.center(of: folder()!.id)!); check(v.moreFrame == nil, "展开文件夹时隐藏")
+    cmd("cancelOperation:"); spin(0.4); check(v.moreFrame != nil, "收起后恢复")
+    let dp = at(page(0)[0])
+    send(.leftMouseDown, dp); send(.leftMouseDragged, NSPoint(x: dp.x + 40, y: dp.y)); check(v.moreFrame == nil, "拖图标时隐藏")
+    cmd("cancelOperation:"); send(.leftMouseUp, dp); spin(0.6); check(v.moreFrame != nil, "拖完恢复")
+    for q in [empty, NSPoint(x: 756, y: 50), NSPoint(x: 1300, y: 900)] { check(v.contextMenu(at: q) == nil, "空白处右键没有菜单") }
+    v.prepareToShow()
+    let gone = page(0)[0]
+    model.setHidden(id(gone), true); spin(0.3)
+    check(mTitles() == ["显示屏幕移除的APP", "菜单栏显示图标"] && v.moreMenu!()!.items[0].submenu == nil, "有移除的才显示，没有二级菜单")
+    mPick("显示屏幕移除的APP")
+    check(v.selectedTitle == gone && model.hiddenApps.isEmpty && closed == 2, "加回并定位，启动器不关闭")
+    let beforeAll = model.layout
+    for n in [page(0)[0], page(1)[3], page(2)[0], folder()!.apps[0].name] { model.setHidden(id(n), true) }
+    mPick("显示屏幕移除的APP")
+    check(shownAll.count == 4 && model.hiddenApps.isEmpty && model.layout == beforeAll, "多个一次全部显示，都回到原位")
+    check(mTitles().first == "菜单栏显示图标", "加回后这一项消失")
+    v.prepareToShow(); spin(0.3)
+    pick(at(some), "打开"); check(launched.last == some, "菜单打开")
+    pick(at(some), "在访达中显示"); check(revealed == [some], "在访达中显示")
+    pick(v.center(of: folder()!.id)!, "重命名"); check(v.isFolderOpen, "重命名会展开文件夹")
+    v.prepareToShow(); spin(0.3)
+    let beforeHide = model.layout
+    pick(at(some), "从主屏幕移除")
+    check(!v.visibleTitles.contains(some) && model.hiddenApps.map(\.name) == [some], "隐藏后不显示")
+    type(some); check(v.visibleTitles == [some] && titles(at(some)).last == "添加到主屏幕", "隐藏的仍能搜到")
+    v.prepareToShow()
+    model.rescanned(apps); check(!v.visibleTitles.contains(some), "重扫后仍隐藏")
+    type(some); pick(at(some), "添加到主屏幕")
+    check(model.layout == beforeHide && v.query.isEmpty && v.visibleTitles.first == some && v.selectedTitle == some, "添加后定位到原位并选中")
+    let far = page(2)[0]
+    model.setHidden(id(far), true); type(far); pick(at(far), "添加到主屏幕")
+    check(v.currentPage == 2 && v.selectedTitle == far, "在别的页：翻过去 \(v.currentPage)")
+    let inner = folder()!.apps[1].name
+    model.setHidden(id(inner), true); type(inner); pick(at(inner), "添加到主屏幕")
+    check(v.isFolderOpen && v.selectedTitle == inner, "在文件夹里：展开并选中")
+    v.prepareToShow(); spin(0.4)
+    check(v.currentPage == 0 && model.layout == beforeHide, "布局不变")
+    for r in folder()!.apps { model.setHidden(r.id, true) }
+    check(!v.visibleTitles.contains("未命名") && model.hiddenApps.count == 2, "整个文件夹都隐藏时不显示文件夹")
+    for r in model.hiddenApps { model.setHidden(r.id, false) }
+    check(model.layout == beforeHide, "文件夹恢复")
+    spin(0.3)
+    // 卸载 / 重装
+    model.rescanned(Array(apps.dropFirst(40))); spin(0.3)
+    check(model.resolved.count == 40, "卸载后只剩 40 个")
+    model.rescanned(apps); spin(0.3)
+    intact("重装")
+    // 面板参数
+    check(w.level.rawValue > NSWindow.Level.statusBar.rawValue && w.canBecomeKey
+        && w.collectionBehavior.isSuperset(of: [.canJoinAllSpaces, .fullScreenAuxiliary]), "面板层级")
+}
+
+/// 走窗口的真实派发（hitTest → 跟踪视图），不直接调用视图方法。
+func dispatchChecks() {
+    _ = NSApplication.shared
+    let apps = (0..<40).map { app(String(format: "B%02d", $0)) }
+    let model = AppModel(installed: apps)
+    var l = model.layout
+    for i in 1...3 { l.merge(l.pages[0].first { names([$0]) == [String(format: "B%02d", i)] }!.id, onto: i == 1 ? l.pages[0][0].id : l.folder(containing: model.layout.pages[0][0].id)!.id) }
+    model.commit(l)
+    let v = LauncherView(model: model), w = OverlayPanel()
+    w.setFrame(NSRect(x: 0, y: 0, width: 1512, height: 982), display: false)
+    w.contentView = v
+    w.alphaValue = 0
+    w.ignoresMouseEvents = true
+    w.orderFrontRegardless()
+    v.layoutSubtreeIfNeeded()
+    func spin(_ t: TimeInterval) { RunLoop.main.run(until: Date().addingTimeInterval(t)) }
+    func send(_ type: NSEvent.EventType, _ p: NSPoint) {
+        w.sendEvent(NSEvent.mouseEvent(with: type, location: v.convert(p, to: nil), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                       windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!)
+    }
+    let fid = model.layout.folder(containing: model.layout.allRefs[0].id)!.id
+    let c = v.center(of: fid)!
+    send(.leftMouseDown, c); send(.leftMouseUp, c); spin(0.6)
+    check(v.isFolderOpen, "真实派发：点开文件夹")
+    let a = model.layout.folder(fid)!.apps[0]
+    let from = v.center(of: a.id)!
+    send(.leftMouseDown, from)
+    send(.leftMouseDragged, NSPoint(x: from.x + 30, y: from.y + 10)); spin(0.05)
+    send(.leftMouseDragged, NSPoint(x: 760, y: 900)); spin(1.0)
+    check(!v.isFolderOpen && v.isDragging, "真实派发：拖出文件夹")
+    send(.leftMouseDragged, NSPoint(x: 700, y: 700)); spin(0.3)
+    send(.leftMouseUp, NSPoint(x: 700, y: 700)); spin(0.6)
+    check(!v.isDragging, "真实派发：松手后拖拽结束（没有卡住）")
+    check(!v.isSettling && v.subviews.filter { String(describing: type(of: $0)) == "TileView" }.isEmpty, "落位动画结束，没有残影")
+    check(model.layout.folder(containing: a.id) == nil, "真实派发：App 已移到主屏幕")
+    // 任何位置的鼠标事件都归主视图，只有两个输入框例外
+    for p in [c, NSPoint(x: 760, y: 500), NSPoint(x: 5, y: 5)] { check(v.hitTest(v.convert(p, to: v.superview)) === v, "命中归主视图 \(p)") }
+    w.orderOut(nil)
+}

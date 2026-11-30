@@ -1,0 +1,259 @@
+import AppKit
+import AppDeckCore
+import Carbon
+
+public final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
+    private let store = Store()
+    private lazy var model = AppModel(store: store)
+    private lazy var view = LauncherView(model: model)
+    private let panel = OverlayPanel()
+    private let wallpaper = Wallpaper()
+    private var wallpaperWatcher: AppWatcher?
+    private var status: NSStatusItem?
+    private var config = HotKeyConfig()
+    private var hotKey: HotKey!
+    private var shown = false
+    private var startupNote = false
+    private var scanning = false
+    private var rescanAgain = false
+    private var watcher: AppWatcher?
+    private let scanQueue = DispatchQueue(label: "appdeck.scan", qos: .userInitiated)
+
+    public override init() { super.init() }
+
+    public func applicationDidFinishLaunching(_ n: Notification) {
+        buildMainMenu()
+        // 先接好再载入，否则启动阶段保存失败不会提示。异步弹：出错时可能正在处理拖拽
+        model.onError = { [weak self] msg in DispatchQueue.main.async { self?.alert("AppDeck", msg) } }
+        loadInitial()
+        view.onClose = { [weak self] in self?.hide() }
+        view.onLaunch = { [weak self] in self?.launch($0) }
+        view.onReveal = { [weak self] app in
+            self?.hide()
+            NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: app.path)])
+        }
+        view.moreMenu = { [weak self] in self?.buildMenu() }
+        panel.contentView = view
+        panel.delegate = self
+        config = HotKeyConfig.load(from: store.dir)
+        hotKey = HotKey(config) { [weak self] in self?.toggle() }
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(hide), name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(hide), name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(refreshWallpaper), name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        wallpaper.onUpdate = { [weak self] in self?.applyWallpaper() }
+        wallpaper.refresh()
+        wallpaperWatcher = AppWatcher([WallpaperSource.storeDir.path]) { [weak self] in self?.wallpaper.refresh() }
+        watcher = AppWatcher(Scanner.defaultRoots) { [weak self] in self?.rescan() }
+        rescan() // 补上启动扫描到开始监听之间的变化
+        NSLog("AppDeck 就绪：%d 个 App，%d 页，快捷键 %@ %@", model.resolved.count, model.layout.pages.count,
+              config.label, "\(hotKey.state)")
+        // 手动打开（点程序坞、访达）时直接呼出；登录时自动启动则安静待在后台
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        let atLogin = event?.eventID == AEEventID(kAEOpenApplication)
+            && event?.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
+        updateStatusItem()
+        Trackpad.shared.onGesture = { [weak self] in self?.handle($0) }
+        Trackpad.shared.setEnabled(pinchOn)
+        if hotKey.state == .failed {
+            startupNote = true
+            let msg = "快捷键 \(config.label) 注册失败，请点程序坞图标打开，或在 config.json 里换一个。"
+            DispatchQueue.main.async { self.alert("快捷键不可用", msg) }
+        }
+        if !atLogin && !startupNote { DispatchQueue.main.async { self.show() } }
+    }
+
+    private func loadInitial() {
+        let installed = Scanner.scan()
+        var note: String?
+        switch store.load() {
+        case .loaded(let l): model.replace(l, installed: installed)
+        case .recovered(let l, let msg): note = msg; model.replace(l, installed: installed)
+        case .unreadable(let msg): note = msg; model.replace(Layout(), installed: installed)
+        case .corrupt(let msg): note = msg; importOrEmpty(installed)
+        case .missing: importOrEmpty(installed)
+        }
+        startupNote = note != nil
+        if let note { DispatchQueue.main.async { self.alert("布局文件有问题", note) } }
+    }
+
+    private func importOrEmpty(_ installed: [InstalledApp]) {
+        do {
+            guard let db = LaunchpadImporter.defaultDatabase else { throw LaunchpadImporter.Failure(errorDescription: "没有找到旧 Launchpad 数据库") }
+            let r = try LaunchpadImporter.load(db, installed: installed)
+            model.replace(r.layout, installed: installed)
+            NSLog("AppDeck %@", r.report)
+        } catch {
+            model.replace(Layout(), installed: installed)
+            NSLog("AppDeck 未导入旧布局：%@", error.localizedDescription)
+        }
+    }
+
+    // 再次打开 App 也等于呼出
+    public func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows: Bool) -> Bool { show(); return false }
+
+    // MARK: 显示 / 隐藏
+
+    private func toggle() { shown ? hide() : show() }
+
+    @objc private func show() {
+        guard !shown, NSApp.modalWindow == nil else { return } // 提示框弹着时不盖上去，否则点不动
+        let mouse = NSEvent.mouseLocation
+        guard let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? NSScreen.main else { return }
+        shown = true
+        panel.setFrame(screen.frame, display: false)
+        view.topInset = max(24, screen.safeAreaInsets.top)
+        applyWallpaper()
+        if NSApp.isHidden { NSApp.unhideWithoutActivation() }
+        panel.alphaValue = 0
+        view.layoutSubtreeIfNeeded()
+        panel.makeKeyAndOrderFront(nil)
+        view.prepareToShow()
+        view.animate(showing: true)
+        rescan()
+    }
+
+    @objc private func hide() {
+        guard shown else { return }
+        shown = false
+        view.animate(showing: false) { [weak self] in
+            guard let self, !shown else { return } // 淡出途中又被呼出
+            view.prepareToShow()
+            panel.orderOut(nil)
+            // 从访达等处打开时 AppDeck 会被激活，关闭后要把焦点还给之前的 App
+            if NSApp.isActive, NSApp.modalWindow == nil { NSApp.hide(nil) }
+        }
+    }
+
+    public func windowDidResignKey(_ n: Notification) { hide() }
+
+    private func launch(_ app: InstalledApp) {
+        hide()
+        // 点的是 AppDeck 自己：已经在运行，关闭面板即可，不要再弹出来
+        if app.bundleID == Bundle.main.bundleIdentifier { return }
+        let c = NSWorkspace.OpenConfiguration()
+        NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: app.path), configuration: c) { [weak self] _, err in
+            guard let err else { return }
+            DispatchQueue.main.async { self?.alert("无法打开“\(app.name)”", err.localizedDescription) }
+        }
+    }
+
+    @objc private func rescan() {
+        guard !scanning else { rescanAgain = true; return } // 扫描途中又有变化，扫完补一次
+        scanning = true
+        scanQueue.async {
+            let apps = Scanner.scan()
+            DispatchQueue.main.async { self.deliver(apps) }
+        }
+    }
+    private func deliver(_ apps: [InstalledApp]) {
+        if view.isDragging { // 拖到一半不换数据
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.deliver(apps) }
+            return
+        }
+        scanning = false
+        let before = model.resolved.count
+        model.rescanned(apps)
+        if model.resolved.count != before { NSLog("AppDeck 列表更新：%d → %d 个 App", before, model.resolved.count) }
+        if rescanAgain { rescanAgain = false; rescan() }
+    }
+
+    private func applyWallpaper() {
+        guard shown, let s = NSScreen.screens.first(where: { $0.frame == panel.frame }) else { return }
+        view.setWallpaper(wallpaper.image(for: s))
+    }
+    @objc private func refreshWallpaper() { wallpaper.refresh() }
+
+    // MARK: 菜单
+
+    private func buildMenu() -> NSMenu {
+        if hotKey.state != .ok { hotKey.register() } // 用户改掉别的 App 的键之后自动恢复
+        return MainMenu.build(hasRemoved: !model.hiddenApps.isEmpty, pinch: Trackpad.shared.isAvailable ? pinchOn : nil, iconShown: status != nil, showAll: { [weak self] in
+            guard let self else { return }
+            let ids = model.showAllHidden()
+            show() // 已经打开时不做任何事
+            if ids.count == 1 { view.locate(ids[0]) } // 只有一个时直接定位
+        }, togglePinch: { [weak self] in self?.togglePinch() }, toggleIcon: { [weak self] in
+            UserDefaults.standard.set(self?.status == nil, forKey: Self.menuBarKey)
+            self?.updateStatusItem()
+        })
+    }
+
+    private static let pinchKey = "pinchToOpen", pinchHintKey = "pinchHintShown" // 默认 false
+    private var pinchOn: Bool { UserDefaults.standard.bool(forKey: Self.pinchKey) }
+
+    private func togglePinch() {
+        UserDefaults.standard.set(!pinchOn, forKey: Self.pinchKey)
+        Trackpad.shared.setEnabled(pinchOn)
+        guard pinchOn, !UserDefaults.standard.bool(forKey: Self.pinchHintKey) else { return }
+        UserDefaults.standard.set(true, forKey: Self.pinchHintKey)
+        // 等菜单收起再弹
+        DispatchQueue.main.async {
+            let go = self.alert("四指捏合已打开", "请在“系统设置 → 触控板 → 更多手势”里关掉“App”，否则系统的也会同时弹出。已经关掉就不用管。",
+                                buttons: ["好", "打开触控板设置"])
+            if go == 1 { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Trackpad-Settings.extension")!) }
+        }
+    }
+
+    /// 捏合打开，张开关闭。
+    private func handle(_ g: PinchRecognizer.Gesture) {
+        guard NSApp.modalWindow == nil, !view.isDragging else { return }
+        switch g {
+        case .pinch: show()
+        case .spread: hide()
+        }
+    }
+
+    private static let menuBarKey = "showMenuBarIcon" // 默认 false
+
+    private func updateStatusItem() {
+        let on = UserDefaults.standard.bool(forKey: Self.menuBarKey)
+        if on, status == nil {
+            let i = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+            i.button?.image = NSImage(systemSymbolName: "square.grid.3x3.fill", accessibilityDescription: "AppDeck")
+            let m = NSMenu() // 左键右键都弹菜单，内容在打开前才生成
+            m.delegate = self
+            i.menu = m
+            status = i
+        } else if !on, let i = status {
+            NSStatusBar.system.removeStatusItem(i)
+            status = nil
+        }
+    }
+
+    public func menuNeedsUpdate(_ m: NSMenu) {
+        m.autoenablesItems = false
+        m.removeAllItems()
+        let built = buildMenu()
+        for i in built.items { built.removeItem(i); m.addItem(i) }
+    }
+
+    @discardableResult
+    private func alert(_ title: String, _ text: String, buttons: [String] = []) -> Int {
+        hide()
+        NSApp.activate(ignoringOtherApps: true)
+        let a = NSAlert()
+        a.messageText = title; a.informativeText = text
+        for b in buttons { a.addButton(withTitle: b) }
+        let r = a.runModal()
+        NSApp.hide(nil)
+        return r.rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
+    }
+
+    /// 有编辑菜单，搜索框里 ⌘C/⌘V/⌘A 才有效。
+    private func buildMainMenu() {
+        let edit = NSMenu(title: "编辑")
+        edit.addItem(withTitle: "撤销", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "剪切", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "拷贝", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "粘贴", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "全选", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        let main = NSMenu()
+        for sub in [NSMenu(title: "AppDeck"), edit] { // 不放 ⌘Q、⌘H，避免误退出后快捷键失效
+            let i = NSMenuItem(); i.submenu = sub; main.addItem(i)
+        }
+        NSApp.mainMenu = main
+    }
+}
