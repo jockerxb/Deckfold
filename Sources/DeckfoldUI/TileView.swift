@@ -57,7 +57,7 @@ final class TileView: NSView {
 
     private func apply() {
         label.stringValue = tile.title
-        setAccessibilityLabel(tile.isFolder ? "文件夹 " + tile.title : tile.title)
+        setAccessibilityLabel(tile.isFolder ? L("文件夹 %@", tile.title) : tile.title)
         plate.isHidden = !tile.isFolder
         icons.forEach { $0.removeFromSuperlayer() }
         icons = zip(tile.paths, tile.stamps).map { path, stamp in

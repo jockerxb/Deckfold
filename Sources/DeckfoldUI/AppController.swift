@@ -10,7 +10,6 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
     private let wallpaper = Wallpaper()
     private var wallpaperWatcher: AppWatcher?
     private var status: NSStatusItem?
-    private var config = HotKeyConfig()
     private var hotKey: HotKey!
     private var shown = false
     private var startupNote = false
@@ -35,8 +34,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         view.moreMenu = { [weak self] in self?.buildMenu() }
         panel.contentView = view
         panel.delegate = self
-        config = HotKeyConfig.load(from: store.dir)
-        hotKey = HotKey(config) { [weak self] in self?.toggle() }
+        hotKey = HotKey(HotKeyConfig.load(from: store.dir)) { [weak self] in self?.toggle() }
         NSWorkspace.shared.notificationCenter.addObserver(
             self, selector: #selector(hide), name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
         NotificationCenter.default.addObserver(
@@ -49,7 +47,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         watcher = AppWatcher(Scanner.defaultRoots) { [weak self] in self?.rescan() }
         rescan() // 补上启动扫描到开始监听之间的变化
         NSLog("Deckfold 就绪：%d 个 App，%d 页，快捷键 %@ %@", model.resolved.count, model.layout.pages.count,
-              config.label, "\(hotKey.state)")
+              hotKey.config.label, "\(hotKey.state)")
         // 手动打开（点程序坞、访达）时直接呼出；登录时自动启动则安静待在后台
         let event = NSAppleEventManager.shared().currentAppleEvent
         let atLogin = event?.eventID == AEEventID(kAEOpenApplication)
@@ -57,11 +55,13 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         updateStatusItem()
         Trackpad.shared.onGesture = { [weak self] in self?.handle($0) }
         Trackpad.shared.setEnabled(pinchOn)
-        if hotKey.state == .failed {
+        let guided = UserDefaults.standard.bool(forKey: Self.guideKey)
+        if hotKey.state == .failed, guided { // 还没引导过的，引导里会提示
             startupNote = true
-            let msg = "快捷键 \(config.label) 注册失败，请点程序坞图标打开，或在 config.json 里换一个。"
-            DispatchQueue.main.async { self.alert("快捷键不可用", msg) }
+            let msg = L("快捷键 %@ 注册失败，可以在“⋯”菜单里更改。", hotKey.config.label)
+            DispatchQueue.main.async { self.alert(L("快捷键不可用"), msg) }
         }
+        if !guided { startGuide() }
         if !atLogin && !startupNote { DispatchQueue.main.async { self.show() } }
     }
 
@@ -76,12 +76,12 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         case .missing: importOrEmpty(installed)
         }
         startupNote = note != nil
-        if let note { DispatchQueue.main.async { self.alert("布局文件有问题", note) } }
+        if let note { DispatchQueue.main.async { self.alert(L("布局文件有问题"), note) } }
     }
 
     private func importOrEmpty(_ installed: [InstalledApp]) {
         do {
-            guard let db = LaunchpadImporter.defaultDatabase else { throw LaunchpadImporter.Failure(errorDescription: "没有找到旧 Launchpad 数据库") }
+            guard let db = LaunchpadImporter.defaultDatabase else { throw LaunchpadImporter.Failure(errorDescription: L("没有找到旧 Launchpad 数据库")) }
             let r = try LaunchpadImporter.load(db, installed: installed)
             model.replace(r.layout, installed: installed)
             NSLog("Deckfold %@", r.report)
@@ -136,7 +136,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         let c = NSWorkspace.OpenConfiguration()
         NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: app.path), configuration: c) { [weak self] _, err in
             guard let err else { return }
-            DispatchQueue.main.async { self?.alert("无法打开“\(app.name)”", err.localizedDescription) }
+            DispatchQueue.main.async { self?.alert(L("无法打开“%@”", app.name), err.localizedDescription) }
         }
     }
 
@@ -170,15 +170,69 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
 
     private func buildMenu() -> NSMenu {
         if hotKey.state != .ok { hotKey.register() } // 用户改掉别的 App 的键之后自动恢复
-        return MainMenu.build(hasRemoved: !model.hiddenApps.isEmpty, pinch: Trackpad.shared.isAvailable ? pinchOn : nil, iconShown: status != nil, showAll: { [weak self] in
+        var a = MainMenu.Actions()
+        a.showAll = { [weak self] in
             guard let self else { return }
             let ids = model.showAllHidden()
             show() // 已经打开时不做任何事
             if ids.count == 1 { view.locate(ids[0]) } // 只有一个时直接定位
-        }, togglePinch: { [weak self] in self?.togglePinch() }, toggleIcon: { [weak self] in
+        }
+        a.togglePinch = { [weak self] in self?.togglePinch() }
+        a.toggleIcon = { [weak self] in
             UserDefaults.standard.set(self?.status == nil, forKey: Self.menuBarKey)
             self?.updateStatusItem()
-        })
+        }
+        a.changeShortcut = { [weak self] in DispatchQueue.main.async { self?.changeShortcut() } } // 等菜单收起再弹
+        a.quit = { NSApp.terminate(nil) }
+        return MainMenu.build(hasRemoved: !model.hiddenApps.isEmpty, pinch: Trackpad.shared.isAvailable ? pinchOn : nil,
+                              iconShown: status != nil, a)
+    }
+
+    private func changeShortcut() {
+        guard NSApp.modalWindow == nil else { return }
+        hide()
+        hotKey.suspend()
+        NSApp.activate(ignoringOtherApps: true)
+        let recorder = ShortcutRecorder()
+        let new = recorder.run(current: hotKey.config)
+        var failure: String?
+        if let new {
+            do { try new.save(to: store.dir); hotKey.apply(new) } catch { failure = error.localizedDescription }
+        }
+        hotKey.register() // 取消时恢复原来的
+        NSApp.hide(nil)
+        if let failure { alert(L("快捷键没有保存"), failure) }
+        if let g = view.onboarding { g.refresh(); DispatchQueue.main.async { self.show() } } // 从引导里来的，接着引导
+    }
+
+    private static let guideKey = "guideDone"
+
+    private func startGuide() {
+        var a = OnboardingView.Actions()
+        a.hotKey = { [weak self] in (self?.hotKey.config.label ?? "", self?.hotKey.state == .ok) }
+        a.changeHotKey = { [weak self] in DispatchQueue.main.async { self?.changeShortcut() } }
+        a.revealApp = { [weak self] in
+            self?.hide()
+            NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+        }
+        a.pinch = { [weak self] in Trackpad.shared.isAvailable ? self?.pinchOn : nil }
+        a.setPinch = { [weak self] on in
+            UserDefaults.standard.set(true, forKey: Self.pinchHintKey) // 引导里已经说过了
+            if self?.pinchOn != on { self?.togglePinch() }
+        }
+        a.openTrackpadSettings = { [weak self] in
+            self?.hide()
+            self?.openTrackpadSettings()
+        }
+        a.done = { [weak self] in
+            UserDefaults.standard.set(true, forKey: Self.guideKey)
+            self?.view.endOnboarding()
+        }
+        view.startOnboarding(OnboardingView(a))
+    }
+
+    private func openTrackpadSettings() {
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Trackpad-Settings.extension")!)
     }
 
     private static let pinchKey = "pinchToOpen", pinchHintKey = "pinchHintShown" // 默认 false
@@ -191,9 +245,9 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         UserDefaults.standard.set(true, forKey: Self.pinchHintKey)
         // 等菜单收起再弹
         DispatchQueue.main.async {
-            let go = self.alert("四指捏合已打开", "请在“系统设置 → 触控板 → 更多手势”里关掉“App”，否则系统的也会同时弹出。已经关掉就不用管。",
-                                buttons: ["好", "打开触控板设置"])
-            if go == 1 { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Trackpad-Settings.extension")!) }
+            let go = self.alert(L("四指捏合已打开"), L("请在“系统设置 → 触控板 → 更多手势”里关掉“App”，否则系统的也会同时弹出。已经关掉就不用管。"),
+                                buttons: [L("好"), L("打开触控板设置")])
+            if go == 1 { self.openTrackpadSettings() }
         }
     }
 
@@ -244,12 +298,12 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
 
     /// 有编辑菜单，搜索框里 ⌘C/⌘V/⌘A 才有效。
     private func buildMainMenu() {
-        let edit = NSMenu(title: "编辑")
-        edit.addItem(withTitle: "撤销", action: Selector(("undo:")), keyEquivalent: "z")
-        edit.addItem(withTitle: "剪切", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        edit.addItem(withTitle: "拷贝", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        edit.addItem(withTitle: "粘贴", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        edit.addItem(withTitle: "全选", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        let edit = NSMenu(title: L("编辑"))
+        edit.addItem(withTitle: L("撤销"), action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: L("剪切"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: L("拷贝"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: L("粘贴"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: L("全选"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         let main = NSMenu()
         for sub in [NSMenu(title: "Deckfold"), edit] { // 不放 ⌘Q、⌘H，避免误退出后快捷键失效
             let i = NSMenuItem(); i.submenu = sub; main.addItem(i)

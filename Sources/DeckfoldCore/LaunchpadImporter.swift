@@ -41,19 +41,19 @@ public enum LaunchpadImporter {
         var db: OpaquePointer?
         defer { sqlite3_close(db) }
         guard sqlite3_open(tmp.appendingPathComponent("db").path, &db) == SQLITE_OK else {
-            throw Failure(errorDescription: "无法打开旧 Launchpad 数据库")
+            throw Failure(errorDescription: L("无法打开旧 Launchpad 数据库"))
         }
 
         func rows(_ sql: String, _ body: (OpaquePointer) -> Void) throws {
             var st: OpaquePointer?
             guard sqlite3_prepare_v2(db, sql, -1, &st, nil) == SQLITE_OK, let st else {
-                throw Failure(errorDescription: "旧 Launchpad 数据库格式不认识：" + String(cString: sqlite3_errmsg(db)))
+                throw Failure(errorDescription: L("旧 Launchpad 数据库格式不认识：") + String(cString: sqlite3_errmsg(db)))
             }
             defer { sqlite3_finalize(st) }
             var rc = sqlite3_step(st)
             while rc == SQLITE_ROW { body(st); rc = sqlite3_step(st) }
             guard rc == SQLITE_DONE else {
-                throw Failure(errorDescription: "读取旧 Launchpad 数据库失败：" + String(cString: sqlite3_errmsg(db)))
+                throw Failure(errorDescription: L("读取旧 Launchpad 数据库失败：") + String(cString: sqlite3_errmsg(db)))
             }
         }
         func text(_ st: OpaquePointer, _ i: Int32) -> String { sqlite3_column_text(st, i).map { String(cString: $0) } ?? "" }
@@ -120,13 +120,13 @@ public enum LaunchpadImporter {
                     if !content.isEmpty {
                         tally.folders += 1
                         let t = (titles[n.id] ?? "").trimmingCharacters(in: .whitespaces)
-                        items.append(.folder(Folder(name: t.isEmpty ? "未命名" : t, apps: content)))
+                        items.append(.folder(Folder(name: t.isEmpty ? L("未命名") : t, apps: content)))
                     }
                 }
             }
             pages.append(items)
         }
-        guard tally.matched > 0 else { throw Failure(errorDescription: "旧 Launchpad 数据库里没有可用的布局") }
+        guard tally.matched > 0 else { throw Failure(errorDescription: L("旧 Launchpad 数据库里没有可用的布局")) }
         return ImportResult(layout: Layout(pages: pages), folders: tally.folders, matched: tally.matched, unmatched: tally.unmatched)
     }
 }

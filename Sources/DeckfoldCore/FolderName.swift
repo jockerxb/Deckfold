@@ -2,7 +2,7 @@ import Foundation
 
 /// 新文件夹按 App Store 类别起名：先看被叠放的 App，没有类别再看拖过来的。
 public enum FolderName {
-    public static let fallback = "未命名"
+    public static var fallback: String { L("未命名") }
     private static let names = [
         "business": "商务", "developer-tools": "开发者工具", "education": "教育", "entertainment": "娱乐",
         "finance": "财务", "games": "游戏", "graphics-design": "图形和设计", "healthcare-fitness": "健康健美",
@@ -13,8 +13,8 @@ public enum FolderName {
     public static func suggest(target: InstalledApp?, dragged: InstalledApp?) -> String {
         for c in [target?.category, dragged?.category].compactMap({ $0 }) {
             let k = c.replacingOccurrences(of: "public.app-category.", with: "").lowercased()
-            if k.hasSuffix("-games") { return "游戏" }
-            if let n = names[k] { return n }
+            if k.hasSuffix("-games") { return L("游戏") }
+            if let n = names[k] { return L(n) }
         }
         return fallback
     }

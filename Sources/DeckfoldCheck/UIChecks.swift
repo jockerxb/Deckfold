@@ -188,25 +188,32 @@ func uiChecks() {
     // 空白处菜单
     var pinchState: Bool?
     var toggled = 0, shownAll: [UUID] = []
-    v.moreMenu = { MainMenu.build(hasRemoved: !model.hiddenApps.isEmpty, pinch: pinchState, iconShown: toggled % 2 == 1,
-        showAll: { shownAll = model.showAllHidden(); if shownAll.count == 1 { v.locate(shownAll[0]) } }, togglePinch: { pinchState!.toggle() }, toggleIcon: { toggled += 1 }) }
-    func mTitles() -> [String] { v.moreMenu!()!.items.map(\.title) }
+    var quits = 0, changes = 0
+    v.moreMenu = {
+        var a = MainMenu.Actions()
+        a.showAll = { shownAll = model.showAllHidden(); if shownAll.count == 1 { v.locate(shownAll[0]) } }
+        a.togglePinch = { pinchState!.toggle() }; a.toggleIcon = { toggled += 1 }
+        a.changeShortcut = { changes += 1 }; a.quit = { quits += 1 }
+        return MainMenu.build(hasRemoved: !model.hiddenApps.isEmpty, pinch: pinchState, iconShown: toggled % 2 == 1, a)
+    }
+    func mTitles() -> [String] { v.moreMenu!()!.items.filter { !$0.isSeparatorItem }.map(\.title) }
     func mPick(_ t: String) { let m = v.moreMenu!()!; m.performActionForItem(at: m.indexOfItem(withTitle: t)); spin(0.4) }
     let empty = NSPoint(x: 20, y: 500)
-    check(mTitles() == ["菜单栏显示图标"], "没有移除的 App 时只有一项 \(mTitles())")
+    check(mTitles() == ["菜单栏显示图标", "更改快捷键…", "退出"], "没有移除的 App 时只有一项 \(mTitles())")
     check(v.moreMenu!()!.items[0].state == .off, "默认不勾选")
     mPick("菜单栏显示图标"); check(toggled == 1 && v.moreMenu!()!.items[0].state == .on, "切换后勾选")
     pinchState = false
-    check(mTitles() == ["四指捏合打开", "菜单栏显示图标"] && v.moreMenu!()!.items[0].state == .off, "接口可用才有捏合，默认不勾选")
+    check(mTitles() == ["四指捏合打开", "菜单栏显示图标", "更改快捷键…", "退出"] && v.moreMenu!()!.items[0].state == .off, "接口可用才有捏合，默认不勾选")
     mPick("四指捏合打开"); check(pinchState == true && v.moreMenu!()!.items[0].state == .on, "捏合开关")
     pinchState = nil
+    mPick("更改快捷键…"); mPick("退出"); check(changes == 1 && quits == 1, "更改快捷键、退出")
     // 右上角「⋯」
     var menus: [(NSMenu, NSPoint)] = []
     v.presentMenu = { menus.append(($0, $1)) }
     let mf = v.moreFrame!, mp = NSPoint(x: mf.midX, y: mf.midY)
     check(mf.maxX <= 1512 && mf.midY == 24 + 14 + 14, "按钮在右上角，与搜索框同一行 \(mf)")
     click(mp)
-    check(menus.count == 1 && menus[0].0.items.map(\.title) == ["菜单栏显示图标"] && closed == 2, "点按钮弹出同一个菜单，启动器不关闭")
+    check(menus.count == 1 && menus[0].0.items.filter { !$0.isSeparatorItem }.map(\.title) == ["菜单栏显示图标", "更改快捷键…", "退出"] && closed == 2, "点按钮弹出同一个菜单，启动器不关闭")
     check(menus[0].1.x + menus[0].0.size.width <= 1512, "菜单不超出屏幕")
     type("a7"); check(v.moreFrame != nil, "搜索时照常显示"); v.prepareToShow()
     click(v.center(of: folder()!.id)!); check(v.moreFrame == nil, "展开文件夹时隐藏")
@@ -218,7 +225,7 @@ func uiChecks() {
     v.prepareToShow()
     let gone = page(0)[0]
     model.setHidden(id(gone), true); spin(0.3)
-    check(mTitles() == ["显示屏幕移除的APP", "菜单栏显示图标"] && v.moreMenu!()!.items[0].submenu == nil, "有移除的才显示，没有二级菜单")
+    check(mTitles() == ["显示屏幕移除的APP", "菜单栏显示图标", "更改快捷键…", "退出"] && v.moreMenu!()!.items[0].submenu == nil, "有移除的才显示，没有二级菜单")
     mPick("显示屏幕移除的APP")
     check(v.selectedTitle == gone && model.hiddenApps.isEmpty && closed == 2, "加回并定位，启动器不关闭")
     let beforeAll = model.layout
@@ -300,4 +307,73 @@ func dispatchChecks() {
     // 任何位置的鼠标事件都归主视图，只有两个输入框例外
     for p in [c, NSPoint(x: 760, y: 500), NSPoint(x: 5, y: 5)] { check(v.hitTest(v.convert(p, to: v.superview)) === v, "命中归主视图 \(p)") }
     w.orderOut(nil)
+}
+
+func guideChecks() {
+    _ = NSApplication.shared
+    let model = AppModel(installed: (0..<10).map { app("G\($0)") })
+    let v = LauncherView(model: model), w = OverlayPanel()
+    w.setFrame(NSRect(x: 0, y: 0, width: 1512, height: 982), display: false)
+    w.contentView = v
+    var pinch: Bool? = false, done = 0, changed = 0, revealed = 0, opened = 0, launched = 0, closed = 0, usable = true
+    v.onLaunch = { _ in launched += 1 }; v.onClose = { closed += 1 }
+    func start() {
+        var a = OnboardingView.Actions()
+        a.hotKey = { ("⌥Space", usable) }; a.changeHotKey = { changed += 1 }; a.revealApp = { revealed += 1 }
+        a.openTrackpadSettings = { opened += 1 }; a.pinch = { pinch }; a.setPinch = { pinch = $0 }
+        a.done = { done += 1; v.endOnboarding() }
+        v.startOnboarding(OnboardingView(a))
+        v.layoutSubtreeIfNeeded()
+    }
+    func buttons(_ n: NSView) -> [NSButton] { n.subviews.flatMap { (($0 as? NSButton).map { [$0] } ?? []) + buttons($0) } }
+    func press(_ t: String) { buttons(v.onboarding!).first { $0.title == t && !$0.isHidden }!.performClick(nil) }
+    func key(_ c: UInt16) {
+        v.keyDown(with: NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: w.windowNumber, context: nil,
+                                         characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: c)!)
+    }
+    start(); v.prepareToShow()
+    check(v.onboarding!.titleText == "按 ⌥Space 随时打开" && v.onboarding!.stepCount == 3, "第一步")
+    check(w.firstResponder === v, "引导期间焦点不在搜索框")
+    press("更改快捷键…"); check(changed == 1, "更改快捷键")
+    for b in buttons(v.onboarding!) where !b.isHidden {
+        let c = b.convert(NSPoint(x: b.bounds.midX, y: b.bounds.midY), to: v.superview)
+        check(v.hitTest(c) === b, "按钮能点到：\(b.title)")
+        let f = b.convert(b.bounds, to: v); check(v.bounds.contains(f), "按钮在屏幕内")
+    }
+    let mid = v.center(of: model.layout.allRefs[0].id)!
+    for t in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+        let e = NSEvent.mouseEvent(with: t, location: v.convert(mid, to: nil), modifierFlags: [], timestamp: 0, windowNumber: w.windowNumber,
+                                   context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+        t == .leftMouseDown ? v.mouseDown(with: e) : v.mouseUp(with: e)
+    }
+    check(launched == 0 && closed == 0, "引导期间点不到后面的图标")
+    press("继续"); check(v.onboarding!.titleText == "放进程序坞", "第二步")
+    press("在访达中显示 Deckfold"); check(revealed == 1, "在访达中显示")
+    v.prepareToShow(); check(v.onboarding?.step == 1, "关掉再打开，接着原来那步")
+    key(36); check(v.onboarding!.titleText == "四指捏合打开", "回车继续，第三步")
+    press("四指捏合打开"); check(pinch == true, "勾选捏合")
+    press("打开触控板设置"); check(opened == 1, "打开设置")
+    press("开始使用"); check(done == 1 && v.onboarding == nil && w.firstResponder !== v, "完成后焦点回到搜索框")
+    start(); key(0); check(v.onboarding?.step == 0 && v.query.isEmpty, "其他键忽略")
+    key(53); check(done == 2 && v.onboarding == nil && closed == 0, "Esc 跳过，不关闭启动器")
+    pinch = nil; usable = false; start()
+    check(v.onboarding!.stepCount == 2, "没有触控板接口时两步")
+    press("继续"); press("开始使用"); check(done == 3, "两步完成")
+}
+
+func hotKeyChecks() {
+    func c(_ k: UInt32, _ f: NSEvent.ModifierFlags) -> HotKeyConfig { HotKeyConfig(keyCode: k, flags: f) }
+    check(HotKeyConfig().label == "⌥Space" && HotKeyConfig() == c(49, .option), "默认")
+    check(c(49, [.command, .control, .option, .shift]).label == "⌃⌥⇧⌘Space", "修饰键顺序")
+    check(c(0, .command).label == "⌘A" && c(96, []).label == "F5" && c(126, .control).label == "⌃↑", "键名 \(c(0, .command).label)")
+    check(!c(0, []).isValid && !c(0, .shift).isValid && c(0, .control).isValid && c(96, []).isValid && c(96, .shift).isValid, "有效性")
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("DeckfoldHK-" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    check(HotKeyConfig.load(from: dir) == HotKeyConfig(), "没有文件用默认")
+    try! c(11, [.control, .command]).save(to: dir)
+    check(HotKeyConfig.load(from: dir) == c(11, [.control, .command]), "存取一致")
+    let f = dir.appendingPathComponent("config.json"); try! Data("{bad".utf8).write(to: f)
+    check(HotKeyConfig.load(from: dir) == HotKeyConfig() && (try! String(contentsOf: f)) == "{bad", "写错用默认，不覆盖文件")
+    check(HotKey.probe(c(105, [.control, .option, .shift, .command])) == .ok, "没人用的组合可用")
+    print("  ⌘⇧4 系统占用：\(c(21, [.command, .shift]).usedBySystem)，⌥Space 系统占用：\(HotKeyConfig().usedBySystem)")
 }

@@ -19,7 +19,7 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
     public let searchField = SearchTextField()
     private let grid = GridView()
     private let results = GridView()
-    private let emptyLabel = NSTextField(labelWithString: "没有结果")
+    private let emptyLabel = NSTextField(labelWithString: L("没有结果"))
     private let dots = DotsView()
     private let more = MoreButton(frame: NSRect(x: 0, y: 0, width: 28, height: 28))
 
@@ -36,6 +36,7 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
     /// 如果命中的是文件夹那层，拖出后它被隐藏，事件就丢了，图标会卡在半空。
     public override func hitTest(_ p: NSPoint) -> NSView? {
         guard let hit = super.hitTest(p) else { return nil }
+        if let o = onboarding { return o.control(at: convert(p, from: superview)) ?? self }
         return hit.isDescendant(of: searchField) || hit.isDescendant(of: folderTitle) ? hit : self
     }
     public override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -62,7 +63,7 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
         searchField.frame = NSRect(x: 27, y: 4, width: 205, height: 19)
         style(searchField, size: 13)
         searchField.placeholderAttributedString = NSAttributedString(
-            string: "搜索", attributes: [.foregroundColor: NSColor.white.withAlphaComponent(0.6), .font: NSFont.systemFont(ofSize: 13)])
+            string: L("搜索"), attributes: [.foregroundColor: NSColor.white.withAlphaComponent(0.6), .font: NSFont.systemFont(ofSize: 13)])
         searchField.delegate = self
         searchBox.addSubview(glass); searchBox.addSubview(searchField)
 
@@ -78,7 +79,7 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
         folderTitle.font = .systemFont(ofSize: 38, weight: .semibold)
         folderTitle.alignment = .center
         folderTitle.delegate = self
-        folderTitle.setAccessibilityLabel("文件夹名称")
+        folderTitle.setAccessibilityLabel(L("文件夹名称"))
         folderPanel.addSubview(folderGrid); folderPanel.addSubview(folderDots)
         folderLayer.addSubview(folderTitle); folderLayer.addSubview(folderPanel)
         folderLayer.isHidden = true
@@ -115,6 +116,7 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
     public override func layout() {
         super.layout()
         for v in [backdrop, wallpaper, shade, content, folderLayer] as [NSView] { v.frame = bounds }
+        onboarding?.frame = bounds
         let w = bounds.width, h = bounds.height
         searchBox.frame = NSRect(x: (w - 240) / 2, y: topInset + 14, width: 240, height: 28)
         more.frame = NSRect(x: w - 28 - 24, y: searchBox.frame.minY, width: 28, height: 28)
@@ -196,7 +198,7 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
         window?.makeFirstResponder(folderTitle)
         folderTitle.currentEditor()?.selectAll(nil)
     }
-    private func focusSearch() { window?.makeFirstResponder(searchField) }
+    private func focusSearch() { window?.makeFirstResponder(onboarding == nil ? searchField : self) }
 
     private func activate(_ t: Tile) {
         if t.isFolder { open(folder: t.id) }
@@ -291,6 +293,31 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
         model.commit(l)
     }
 
+    // MARK: 首次引导
+
+    public private(set) var onboarding: OnboardingView?
+
+    public func startOnboarding(_ o: OnboardingView) {
+        onboarding = o
+        addSubview(o)
+        needsLayout = true
+        focusSearch()
+    }
+    public func endOnboarding() {
+        onboarding?.removeFromSuperview()
+        onboarding = nil
+        focusSearch()
+    }
+    /// 引导期间焦点在本视图：回车继续，Esc 跳过，其他键忽略。
+    public override func keyDown(with e: NSEvent) {
+        guard let o = onboarding else { super.keyDown(with: e); return }
+        switch e.keyCode {
+        case 36, 76: o.advance()
+        case 53: o.finish()
+        default: break
+        }
+    }
+
     // MARK: 键盘
 
     public func controlTextDidChange(_ n: Notification) {
@@ -357,9 +384,10 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
         press = nil
     }
 
-    public override func scrollWheel(with e: NSEvent) { if drag == nil { active.handleScroll(e) } }
+    public override func scrollWheel(with e: NSEvent) { if drag == nil, onboarding == nil { active.handleScroll(e) } }
 
     public override func mouseDown(with e: NSEvent) {
+        guard onboarding == nil else { return }
         if e.modifierFlags.contains(.control) { rightMouseDown(with: e); return }
         let p = convert(e.locationInWindow, from: nil)
         if window?.firstResponder !== searchField.currentEditor() { focusSearch() }
@@ -375,6 +403,7 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
     }
 
     public override func mouseDragged(with e: NSEvent) {
+        guard onboarding == nil else { return }
         let p = convert(e.locationInWindow, from: nil)
         defer { lastPoint = p }
         if drag != nil { updateDrag(p); return }
@@ -394,6 +423,7 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
     }
 
     public override func mouseUp(with e: NSEvent) {
+        guard onboarding == nil else { return }
         let p = convert(e.locationInWindow, from: nil)
         let was = press
         press = nil
@@ -415,7 +445,7 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
     public override func rightMouseDown(with e: NSEvent) {
         clearPress()
         let p = convert(e.locationInWindow, from: nil)
-        guard drag == nil, let m = contextMenu(at: p) else { return }
+        guard drag == nil, onboarding == nil, let m = contextMenu(at: p) else { return }
         m.popUp(positioning: nil, at: p, in: self)
     }
 
@@ -459,21 +489,21 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
         guard let t = active.tile(at: active.convert(p, from: self))?.tile else { return nil }
         let m = NSMenu()
         m.autoenablesItems = false
-        m.addItem(ActionItem("打开") { [weak self] in self?.activate(t) })
+        m.addItem(ActionItem(L("打开")) { [weak self] in self?.activate(t) })
         if t.isFolder {
-            m.addItem(ActionItem("重命名") { [weak self] in
+            m.addItem(ActionItem(L("重命名")) { [weak self] in
                 guard let self else { return }
                 open(folder: t.id)
                 editTitle()
             })
             return m
         }
-        m.addItem(ActionItem("在访达中显示") { [weak self] in
+        m.addItem(ActionItem(L("在访达中显示")) { [weak self] in
             if let a = self?.model.resolved[t.id] { self?.onReveal?(a) }
         })
         m.addItem(.separator())
         let hidden = model.layout.allRefs.first { $0.id == t.id }?.isHidden == true
-        m.addItem(ActionItem(hidden ? "添加到主屏幕" : "从主屏幕移除") { [weak self] in
+        m.addItem(ActionItem(hidden ? L("添加到主屏幕") : L("从主屏幕移除")) { [weak self] in
             self?.model.setHidden(t.id, !hidden)
             if hidden { self?.locate(t.id) }
         })

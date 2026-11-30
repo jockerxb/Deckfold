@@ -1,4 +1,5 @@
 import AppKit
+import DeckfoldCore
 
 /// 右上角的「⋯」。平时半透明，鼠标移上去变亮。点击由 LauncherView 统一处理。
 final class MoreButton: NSView {
@@ -19,7 +20,7 @@ final class MoreButton: NSView {
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
         setAccessibilityElement(true)
         setAccessibilityRole(.menuButton)
-        setAccessibilityLabel("更多")
+        setAccessibilityLabel(L("更多"))
     }
     required init?(coder: NSCoder) { fatalError() }
     override func accessibilityPerformPress() -> Bool { onPress?(); return true }

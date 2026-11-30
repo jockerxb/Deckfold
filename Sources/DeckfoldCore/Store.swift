@@ -27,27 +27,27 @@ public final class Store {
     public func load() -> LoadResult {
         guard fm.fileExists(atPath: file.path) else {
             // 主文件没了但有备份：从备份恢复，不当成首次启动
-            if let l = newestBackup() { return .recovered(l, "layout.json 不见了，已从最近的备份恢复。") }
+            if let l = newestBackup() { return .recovered(l, L("layout.json 不见了，已从最近的备份恢复。")) }
             return .missing
         }
         let data: Data
         do { data = try Data(contentsOf: file) } catch {
             readOnly = true
-            return .unreadable("读不到 layout.json：\(error.localizedDescription)\n本次的改动不会保存。")
+            return .unreadable(L("读不到 layout.json：%@\n本次的改动不会保存。", error.localizedDescription))
         }
         struct Probe: Decodable { var version: Int }
         if let p = try? JSONDecoder().decode(Probe.self, from: data), p.version > Layout.currentVersion {
             readOnly = true
-            return .unreadable("layout.json 来自更新版本的 Deckfold，本次的改动不会保存。")
+            return .unreadable(L("layout.json 来自更新版本的 Deckfold，本次的改动不会保存。"))
         }
         if let l = try? JSONDecoder().decode(Layout.self, from: data) { lastData = data; return .loaded(l) }
         let aside = dir.appendingPathComponent("layout.corrupt-\(Self.stamp()).json")
         do { try fm.moveItem(at: file, to: aside) } catch {
             readOnly = true
-            return .unreadable("layout.json 已损坏且无法另存，本次的改动不会保存。")
+            return .unreadable(L("layout.json 已损坏且无法另存，本次的改动不会保存。"))
         }
-        let note = "layout.json 已损坏，原文件另存为 \(aside.lastPathComponent)。"
-        if let l = newestBackup() { return .recovered(l, note + "已从最近的备份恢复。") }
+        let note = L("layout.json 已损坏，原文件另存为 %@。", aside.lastPathComponent)
+        if let l = newestBackup() { return .recovered(l, note + L("已从最近的备份恢复。")) }
         return .corrupt(note)
     }
 

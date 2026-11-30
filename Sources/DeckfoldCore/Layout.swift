@@ -131,7 +131,7 @@ public struct Layout: Codable, Equatable {
 
     /// 把 App 拖到另一项上：目标是 App 则新建文件夹，是文件夹则追加。返回文件夹 id。
     @discardableResult
-    public mutating func merge(_ id: UUID, onto target: UUID, newName: String = "未命名") -> UUID? {
+    public mutating func merge(_ id: UUID, onto target: UUID, newName: String = FolderName.fallback) -> UUID? {
         guard id != target else { return nil }
         guard case .app(let app)? = pages.joined().first(where: { $0.id == id }) else { return nil }
         guard pages.joined().contains(where: { $0.id == target }) else { return nil }

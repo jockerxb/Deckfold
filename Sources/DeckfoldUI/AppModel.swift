@@ -64,7 +64,7 @@ public final class AppModel {
     }
 
     func save() {
-        do { try store?.save(layout) } catch { onError?("布局保存失败：\(error.localizedDescription)") }
+        do { try store?.save(layout) } catch { onError?(L("布局保存失败：%@", error.localizedDescription)) }
     }
 
     func tiles(_ l: Layout) -> [[Tile]] { l.pages.map { $0.compactMap(tile) } }
