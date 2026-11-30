@@ -1,13 +1,14 @@
 # Deckfold
 
-macOS 启动器，替代被 Tahoe 删掉的 Launchpad。自用，macOS 14+，不上架。
+macOS 启动器，替代被 Tahoe 删掉的 Launchpad。GPL-3.0，macOS 14+，不上架 App Store。曾用名 AppDeck（与 App Store 上的同类 App 重名，已改）。
 
 ## 工作约定
 - **先讨论再动手**。用户提问或提想法时只讨论，明确说「做」才改代码
 - **只验证改动的模块**，`all` 只在发版或动到跨模块数据时跑
 - UI 和视觉由用户验收，不截图自检
 - 行为和外观以旧 macOS Launchpad 为准，拿不准就问
-- git 只在本机，**不上传**，上传前要用户确认并完成 BACKLOG 的「开源前要做」
+- GitHub 仓库是**私有**的，用户说正式开放才能改成公开
+- 提交用 GitHub 匿名邮箱（只设在本仓库），不要改回去
 
 ## 结构（SwiftPM，不用 .xcodeproj）
 - `Sources/DeckfoldCore`：布局模型、扫描、匹配、搜索、存储、旧 Launchpad 导入、壁纸来源。不依赖界面
@@ -17,7 +18,7 @@ macOS 启动器，替代被 Tahoe 删掉的 Launchpad。自用，macOS 14+，不
 
 ## 命令
 - 打包：`./make-app.sh` → `dist/Deckfold.app`。「应用程序」里的那份要另外复制
-- 自检：`swift run -c release DeckfoldCheck core|wallpaper|watcher|ui|pinch`；`live` 用真实数据只读核对
+- 自检：`swift run -c release DeckfoldCheck core|wallpaper|watcher|ui|pinch|guide|hotkey|l10n`；`live` 用真实数据只读核对
 - 图标：`python3 design/icons/make_icon_E.py design/icons`，选用 `E-玻璃轻.png`
 
 ## 数据
@@ -36,7 +37,9 @@ macOS 启动器，替代被 Tahoe 删掉的 Launchpad。自用，macOS 14+，不
 - 功能入口在启动器右上角「⋯」，和菜单栏图标（默认关闭，`showMenuBarIcon`，左右键都弹菜单）共用 `MainMenu`
 - 四指捏合用私有框架 MultitouchSupport（`Trackpad`），默认关闭（`pinchToOpen`）。只能旁听，拦不住系统手势；唤醒和插拔后必须重连
 - 捏合界线按实测定：捏 75%、张 135%。四指上下滑最大到 127%，张开的界线不能再低
-- 没有「退出」入口，开发时用 `pkill -x Deckfold`
+- 界面文字一律走 `L("中文")`，英文在 `Resources/en.lproj`，漏了 `l10n` 自检会报
+- 弹窗（`NSAlert.runModal`）期间的对象要有强引用；`NSApp.hide` 是异步的，别在它后面紧接着 `show()`
+- 测焦点、弹窗会抢用户的屏幕，先看前台是不是在开会
 - 测焦点前先确认屏幕没锁：锁屏时前台是 `loginwindow`，结果无效
 - 鼠标事件必须都命中 `LauncherView`（`hitTest`），否则拖出文件夹后事件丢失、图标卡住。自检直接调 `mouseDown` 测不出来，要走 `window.sendEvent`（`dispatchChecks`）
 - 位移动画用 `Spring`（叠加式），不要用 `animator()`，途中再移动会跳

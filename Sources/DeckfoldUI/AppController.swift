@@ -200,9 +200,9 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
             do { try new.save(to: store.dir); hotKey.apply(new) } catch { failure = error.localizedDescription }
         }
         hotKey.register() // 取消时恢复原来的
-        NSApp.hide(nil)
         if let failure { alert(L("快捷键没有保存"), failure) }
-        if let g = view.onboarding { g.refresh(); DispatchQueue.main.async { self.show() } } // 从引导里来的，接着引导
+        // 从引导里来的接着引导，不能先 hide：它是异步的，会把刚显示的面板又收走
+        if let g = view.onboarding { g.refresh(); show() } else { NSApp.hide(nil) }
     }
 
     private static let guideKey = "guideDone"
