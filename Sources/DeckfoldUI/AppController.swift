@@ -184,8 +184,13 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         }
         a.changeShortcut = { [weak self] in DispatchQueue.main.async { self?.changeShortcut() } } // 等菜单收起再弹
         a.quit = { NSApp.terminate(nil) }
+        a.setLanguage = { l in
+            guard l != Language.current() else { return }
+            l.save()
+            DispatchQueue.main.async { Language.relaunch() } // 等菜单收起
+        }
         return MainMenu.build(hasRemoved: !model.hiddenApps.isEmpty, pinch: Trackpad.shared.isAvailable ? pinchOn : nil,
-                              iconShown: status != nil, a)
+                              iconShown: status != nil, language: Language.current(), a)
     }
 
     private func changeShortcut() {

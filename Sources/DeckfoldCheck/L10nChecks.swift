@@ -19,7 +19,7 @@ func l10nChecks() {
                 for m in literal.matches(in: line, range: all) {
                     let s = String(line[Range(m.range, in: line)!].dropFirst().dropLast())
                     if table { used.insert(s) }
-                    let ok = keys.contains(s) || table || f.lastPathComponent == "Search.swift" || line.contains("NSLog")
+                    let ok = keys.contains(s) || table || ["Search.swift", "Language.swift"].contains(f.lastPathComponent) || line.contains("NSLog")
                         || line.contains("已导入") || line.contains("没有匹配上") // 只写日志
                     check(ok, "没走 L()：\(f.lastPathComponent):\(n + 1) \(s)")
                 }

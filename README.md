@@ -17,7 +17,7 @@ A full-screen app launcher for macOS, for people who miss Launchpad.
 - New, updated and removed apps are picked up right away
 - Open with ⌥Space (customizable), the Dock icon, or a four-finger pinch
 - Works over full-screen apps and on multiple displays
-- English and Chinese
+- English and Chinese, switchable in the “⋯” menu
 
 No accounts, no network access, no analytics.
 

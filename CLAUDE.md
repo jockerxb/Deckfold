@@ -38,6 +38,7 @@ macOS 启动器，替代被 Tahoe 删掉的 Launchpad。GPL-3.0，macOS 14+，�
 - 四指捏合用私有框架 MultitouchSupport（`Trackpad`），默认关闭（`pinchToOpen`）。只能旁听，拦不住系统手势；唤醒和插拔后必须重连
 - 捏合界线按实测定：捏 75%、张 135%。四指上下滑最大到 127%，张开的界线不能再低
 - 界面文字一律走 `L("中文")`，英文在 `Resources/en.lproj`，漏了 `l10n` 自检会报
+- 切换语言写本 App 的 `AppleLanguages` 再重启（`Language`），不要做成不重启的：App 名称跟进程语言走
 - 弹窗（`NSAlert.runModal`）期间的对象要有强引用；`NSApp.hide` 是异步的，别在它后面紧接着 `show()`
 - 测焦点、弹窗会抢用户的屏幕，先看前台是不是在开会
 - 测焦点前先确认屏幕没锁：锁屏时前台是 `loginwindow`，结果无效
