@@ -1,5 +1,5 @@
 import AppKit
-import AppDeckCore
+import DeckfoldCore
 
 struct Tile {
     var id: UUID

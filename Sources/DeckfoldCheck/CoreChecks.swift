@@ -1,7 +1,7 @@
 import AppKit
 import Foundation
-import AppDeckCore
-import AppDeckUI
+import DeckfoldCore
+import DeckfoldUI
 
 func app(_ n: String, id: String? = nil) -> InstalledApp {
     InstalledApp(path: "/Applications/\(n).app", bundleID: id ?? "t.\(n)", name: n)
@@ -103,7 +103,7 @@ func coreChecks() {
     }
     check(Search.run("  ", in: s).isEmpty && Search.run("zzz", in: s).isEmpty, "空查询 / 无结果")
     // 存储
-    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("AppDeckCheck-" + UUID().uuidString)
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("DeckfoldCheck-" + UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: dir) }
     let st = Store(dir: dir)
     if case .missing = st.load() {} else { check(false, "首次应为 missing") }
@@ -124,7 +124,7 @@ func coreChecks() {
 }
 
 func wallpaperChecks() {
-    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("AppDeckWP-" + UUID().uuidString)
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("DeckfoldWP-" + UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: dir) }
     let fm = FileManager.default, id = UUID().uuidString, other = UUID().uuidString
     for d in ["Store", "aerials/videos"] { try! fm.createDirectory(at: dir.appendingPathComponent(d), withIntermediateDirectories: true) }
@@ -174,7 +174,7 @@ func wallpaperChecks() {
 
 /// 在临时目录里真的安装 / 更新 / 卸载一个 App，验证监听 → 扫描 → 布局 整条链路。
 func watcherChecks() {
-    let root = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent("AppDeckW-" + UUID().uuidString)
+    let root = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent("DeckfoldW-" + UUID().uuidString)
     let fm = FileManager.default
     defer { try? fm.removeItem(at: root) }
     func install(_ n: String) {

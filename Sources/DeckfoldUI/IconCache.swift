@@ -3,7 +3,7 @@ import AppKit
 final class IconCache {
     static let shared = IconCache()
     private let cache = NSCache<NSString, CGImage>()
-    private let queue = DispatchQueue(label: "appdeck.icons", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "deckfold.icons", qos: .userInitiated)
 
     /// 已缓存则立即返回；否则后台载入后在主线程回调。
     func icon(_ path: String, stamp: Double, _ done: @escaping (CGImage) -> Void) -> CGImage? {

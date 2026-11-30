@@ -1,5 +1,5 @@
 import AppKit
-import AppDeckCore
+import DeckfoldCore
 
 public final class AppModel {
     public private(set) var layout: Layout

@@ -1,5 +1,5 @@
 import Foundation
-import AppDeckCore
+import DeckfoldCore
 
 /// 幅度取自实测数据（BACKLOG 记录的 2026-11-29 试验）。
 func pinchChecks() {

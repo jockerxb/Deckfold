@@ -1,5 +1,5 @@
 import AppKit
-import AppDeckCore
+import DeckfoldCore
 
 /// 横向分页网格。只负责显示、翻页和命中计算，不改数据。
 final class GridView: NSView {

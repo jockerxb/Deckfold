@@ -1,5 +1,5 @@
 import AppKit
-import AppDeckCore
+import DeckfoldCore
 import Carbon
 
 public final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
@@ -17,14 +17,14 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
     private var scanning = false
     private var rescanAgain = false
     private var watcher: AppWatcher?
-    private let scanQueue = DispatchQueue(label: "appdeck.scan", qos: .userInitiated)
+    private let scanQueue = DispatchQueue(label: "deckfold.scan", qos: .userInitiated)
 
     public override init() { super.init() }
 
     public func applicationDidFinishLaunching(_ n: Notification) {
         buildMainMenu()
         // 先接好再载入，否则启动阶段保存失败不会提示。异步弹：出错时可能正在处理拖拽
-        model.onError = { [weak self] msg in DispatchQueue.main.async { self?.alert("AppDeck", msg) } }
+        model.onError = { [weak self] msg in DispatchQueue.main.async { self?.alert("Deckfold", msg) } }
         loadInitial()
         view.onClose = { [weak self] in self?.hide() }
         view.onLaunch = { [weak self] in self?.launch($0) }
@@ -48,7 +48,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         wallpaperWatcher = AppWatcher([WallpaperSource.storeDir.path]) { [weak self] in self?.wallpaper.refresh() }
         watcher = AppWatcher(Scanner.defaultRoots) { [weak self] in self?.rescan() }
         rescan() // 补上启动扫描到开始监听之间的变化
-        NSLog("AppDeck 就绪：%d 个 App，%d 页，快捷键 %@ %@", model.resolved.count, model.layout.pages.count,
+        NSLog("Deckfold 就绪：%d 个 App，%d 页，快捷键 %@ %@", model.resolved.count, model.layout.pages.count,
               config.label, "\(hotKey.state)")
         // 手动打开（点程序坞、访达）时直接呼出；登录时自动启动则安静待在后台
         let event = NSAppleEventManager.shared().currentAppleEvent
@@ -84,10 +84,10 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
             guard let db = LaunchpadImporter.defaultDatabase else { throw LaunchpadImporter.Failure(errorDescription: "没有找到旧 Launchpad 数据库") }
             let r = try LaunchpadImporter.load(db, installed: installed)
             model.replace(r.layout, installed: installed)
-            NSLog("AppDeck %@", r.report)
+            NSLog("Deckfold %@", r.report)
         } catch {
             model.replace(Layout(), installed: installed)
-            NSLog("AppDeck 未导入旧布局：%@", error.localizedDescription)
+            NSLog("Deckfold 未导入旧布局：%@", error.localizedDescription)
         }
     }
 
@@ -122,7 +122,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
             guard let self, !shown else { return } // 淡出途中又被呼出
             view.prepareToShow()
             panel.orderOut(nil)
-            // 从访达等处打开时 AppDeck 会被激活，关闭后要把焦点还给之前的 App
+            // 从访达等处打开时 Deckfold 会被激活，关闭后要把焦点还给之前的 App
             if NSApp.isActive, NSApp.modalWindow == nil { NSApp.hide(nil) }
         }
     }
@@ -131,7 +131,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
 
     private func launch(_ app: InstalledApp) {
         hide()
-        // 点的是 AppDeck 自己：已经在运行，关闭面板即可，不要再弹出来
+        // 点的是 Deckfold 自己：已经在运行，关闭面板即可，不要再弹出来
         if app.bundleID == Bundle.main.bundleIdentifier { return }
         let c = NSWorkspace.OpenConfiguration()
         NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: app.path), configuration: c) { [weak self] _, err in
@@ -156,7 +156,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         scanning = false
         let before = model.resolved.count
         model.rescanned(apps)
-        if model.resolved.count != before { NSLog("AppDeck 列表更新：%d → %d 个 App", before, model.resolved.count) }
+        if model.resolved.count != before { NSLog("Deckfold 列表更新：%d → %d 个 App", before, model.resolved.count) }
         if rescanAgain { rescanAgain = false; rescan() }
     }
 
@@ -212,7 +212,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         let on = UserDefaults.standard.bool(forKey: Self.menuBarKey)
         if on, status == nil {
             let i = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-            i.button?.image = NSImage(systemSymbolName: "square.grid.3x3.fill", accessibilityDescription: "AppDeck")
+            i.button?.image = NSImage(systemSymbolName: "square.grid.3x3.fill", accessibilityDescription: "Deckfold")
             let m = NSMenu() // 左键右键都弹菜单，内容在打开前才生成
             m.delegate = self
             i.menu = m
@@ -251,7 +251,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         edit.addItem(withTitle: "粘贴", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
         edit.addItem(withTitle: "全选", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         let main = NSMenu()
-        for sub in [NSMenu(title: "AppDeck"), edit] { // 不放 ⌘Q、⌘H，避免误退出后快捷键失效
+        for sub in [NSMenu(title: "Deckfold"), edit] { // 不放 ⌘Q、⌘H，避免误退出后快捷键失效
             let i = NSMenuItem(); i.submenu = sub; main.addItem(i)
         }
         NSApp.mainMenu = main

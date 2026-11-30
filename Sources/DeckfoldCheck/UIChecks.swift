@@ -1,6 +1,6 @@
 import AppKit
-import AppDeckCore
-import AppDeckUI
+import DeckfoldCore
+import DeckfoldUI
 
 /// 用合成事件驱动真实的 LauncherView（不显示窗口、不碰用户数据）。
 func uiChecks() {

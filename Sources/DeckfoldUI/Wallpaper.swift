@@ -1,5 +1,5 @@
 import AppKit
-import AppDeckCore
+import DeckfoldCore
 import AVFoundation
 import CoreImage
 
@@ -7,7 +7,7 @@ import CoreImage
 public final class Wallpaper {
     private var keys: [CGDirectDisplayID: String] = [:]
     private var images: [CGDirectDisplayID: CGImage] = [:]
-    private let queue = DispatchQueue(label: "appdeck.wallpaper", qos: .utility)
+    private let queue = DispatchQueue(label: "deckfold.wallpaper", qos: .utility)
     public private(set) var rendered = 0    // 实际重做的次数
     public var onUpdate: (() -> Void)?
 

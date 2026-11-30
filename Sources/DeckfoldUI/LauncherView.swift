@@ -1,5 +1,5 @@
 import AppKit
-import AppDeckCore
+import DeckfoldCore
 
 /// 启动器主视图：搜索框、主网格、文件夹、拖拽状态机。所有鼠标事件都在这里处理，
 /// 这样拖拽途中关闭文件夹、翻页都不会丢失鼠标跟踪。

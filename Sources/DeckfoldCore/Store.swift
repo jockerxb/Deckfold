@@ -20,7 +20,7 @@ public final class Store {
     public var backupDir: URL { dir.appendingPathComponent("backups") }
 
     public static var defaultDir: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("AppDeck")
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Deckfold")
     }
     public init(dir: URL = Store.defaultDir) { self.dir = dir }
 
@@ -38,7 +38,7 @@ public final class Store {
         struct Probe: Decodable { var version: Int }
         if let p = try? JSONDecoder().decode(Probe.self, from: data), p.version > Layout.currentVersion {
             readOnly = true
-            return .unreadable("layout.json 来自更新版本的 AppDeck，本次的改动不会保存。")
+            return .unreadable("layout.json 来自更新版本的 Deckfold，本次的改动不会保存。")
         }
         if let l = try? JSONDecoder().decode(Layout.self, from: data) { lastData = data; return .loaded(l) }
         let aside = dir.appendingPathComponent("layout.corrupt-\(Self.stamp()).json")

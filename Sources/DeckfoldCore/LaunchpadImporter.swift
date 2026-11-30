@@ -28,7 +28,7 @@ public enum LaunchpadImporter {
     public static func load(_ source: URL, installed: [InstalledApp]) throws -> ImportResult {
         // 只在临时副本上操作：带 WAL 的库即使只读打开也会写 -shm
         let fm = FileManager.default
-        let tmp = fm.temporaryDirectory.appendingPathComponent("AppDeck-" + UUID().uuidString)
+        let tmp = fm.temporaryDirectory.appendingPathComponent("Deckfold-" + UUID().uuidString)
         try fm.createDirectory(at: tmp, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: tmp) }
         for suffix in ["", "-wal"] {

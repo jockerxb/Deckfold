@@ -1,5 +1,5 @@
 import AppKit
-import AppDeckUI
+import DeckfoldUI
 
 let app = NSApplication.shared
 let controller = AppController()

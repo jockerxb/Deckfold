@@ -52,7 +52,7 @@ final class HotKey {
     /// 先试独占，这样才知道别的 App 有没有用同一组合；不行再退回共享注册。
     func register() {
         if let r = ref { UnregisterEventHotKey(r); ref = nil }
-        let id = EventHotKeyID(signature: 0x4144_434B, id: 1)
+        let id = EventHotKeyID(signature: 0x444B_4644, id: 1)
         func attempt(_ options: Int) -> Bool {
             RegisterEventHotKey(config.keyCode, config.carbonModifiers, id, GetApplicationEventTarget(),
                                 OptionBits(options), &ref) == noErr

@@ -1,4 +1,4 @@
-# AppDeck
+# Deckfold
 
 macOS 启动器，替代被 Tahoe 删掉的 Launchpad。自用，macOS 14+，不上架。
 
@@ -10,18 +10,18 @@ macOS 启动器，替代被 Tahoe 删掉的 Launchpad。自用，macOS 14+，不
 - git 只在本机，**不上传**，上传前要用户确认并完成 BACKLOG 的「开源前要做」
 
 ## 结构（SwiftPM，不用 .xcodeproj）
-- `Sources/AppDeckCore`：布局模型、扫描、匹配、搜索、存储、旧 Launchpad 导入、壁纸来源。不依赖界面
-- `Sources/AppDeckUI`：面板、网格、拖拽状态机（`LauncherView`）、热键、壁纸、目录监听、`AppController`
-- `Sources/AppDeck`：入口
-- `Sources/AppDeckCheck`：自检（Command Line Tools 不带 XCTest）
+- `Sources/DeckfoldCore`：布局模型、扫描、匹配、搜索、存储、旧 Launchpad 导入、壁纸来源。不依赖界面
+- `Sources/DeckfoldUI`：面板、网格、拖拽状态机（`LauncherView`）、热键、壁纸、目录监听、`AppController`
+- `Sources/Deckfold`：入口
+- `Sources/DeckfoldCheck`：自检（Command Line Tools 不带 XCTest）
 
 ## 命令
-- 打包：`./make-app.sh` → `dist/AppDeck.app`。「应用程序」里的那份要另外复制
-- 自检：`swift run -c release AppDeckCheck core|wallpaper|watcher|ui|pinch`；`live` 用真实数据只读核对
+- 打包：`./make-app.sh` → `dist/Deckfold.app`。「应用程序」里的那份要另外复制
+- 自检：`swift run -c release DeckfoldCheck core|wallpaper|watcher|ui|pinch`；`live` 用真实数据只读核对
 - 图标：`python3 design/icons/make_icon_E.py design/icons`，选用 `E-玻璃轻.png`
 
 ## 数据
-- `~/Library/Application Support/AppDeck/`：`layout.json`、`config.json`（快捷键）、`backups/`
+- `~/Library/Application Support/Deckfold/`：`layout.json`、`config.json`（快捷键）、`backups/`
 - `backup/` 是旧 Launchpad 数据库的备份，只读，不要删，不要进 git
 
 ## 容易踩的坑
@@ -36,7 +36,7 @@ macOS 启动器，替代被 Tahoe 删掉的 Launchpad。自用，macOS 14+，不
 - 功能入口在启动器右上角「⋯」，和菜单栏图标（默认关闭，`showMenuBarIcon`，左右键都弹菜单）共用 `MainMenu`
 - 四指捏合用私有框架 MultitouchSupport（`Trackpad`），默认关闭（`pinchToOpen`）。只能旁听，拦不住系统手势；唤醒和插拔后必须重连
 - 捏合界线按实测定：捏 75%、张 135%。四指上下滑最大到 127%，张开的界线不能再低
-- 没有「退出」入口，开发时用 `pkill -x AppDeck`
+- 没有「退出」入口，开发时用 `pkill -x Deckfold`
 - 测焦点前先确认屏幕没锁：锁屏时前台是 `loginwindow`，结果无效
 - 鼠标事件必须都命中 `LauncherView`（`hitTest`），否则拖出文件夹后事件丢失、图标卡住。自检直接调 `mouseDown` 测不出来，要走 `window.sendEvent`（`dispatchChecks`）
 - 位移动画用 `Spring`（叠加式），不要用 `animator()`，途中再移动会跳

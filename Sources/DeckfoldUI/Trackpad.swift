@@ -1,4 +1,4 @@
-import AppDeckCore
+import DeckfoldCore
 import AppKit
 import IOKit
 
@@ -79,7 +79,7 @@ public final class Trackpad {
         guard enabled else { return }
         disconnect()
         connect()
-        NSLog("AppDeck 触控板重新连接：%d 个", deviceCount)
+        NSLog("Deckfold 触控板重新连接：%d 个", deviceCount)
     }
 
     /// 唤醒、插拔会连着来好几个通知，合并成一次；设备也需要一点时间就绪。
