@@ -10,6 +10,7 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
     /// 右上角「⋯」的菜单
     public var moreMenu: (() -> NSMenu?)?
     public var onReveal: ((InstalledApp) -> Void)?
+    public var onTrash: ((InstalledApp) -> Void)?
 
     private let backdrop = NSVisualEffectView()
     private let wallpaper = NSView()
@@ -507,6 +508,10 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
             self?.model.setHidden(t.id, !hidden)
             if hidden { self?.locate(t.id) }
         })
+        if let app = model.resolved[t.id], Trash.canTrash(app) {
+            m.addItem(.separator())
+            m.addItem(ActionItem(L("移到废纸篓")) { [weak self] in self?.onTrash?(app) })
+        }
         return m
     }
 

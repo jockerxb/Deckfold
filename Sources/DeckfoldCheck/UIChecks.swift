@@ -183,7 +183,16 @@ func uiChecks() {
     var revealed: [String] = []
     v.onReveal = { revealed.append($0.name) }
     let some = page(0)[0]
-    check(titles(at(some)) == ["打开", "在访达中显示", "从主屏幕移除"], "App 菜单 \(titles(at(some)))")
+    check(titles(at(some)) == ["打开", "在访达中显示", "从主屏幕移除", "移到废纸篓"], "App 菜单 \(titles(at(some)))")
+    var trashed: [String] = []
+    v.onTrash = { trashed.append($0.name) }
+    pick(at(some), "移到废纸篓"); check(trashed == [some] && model.resolved.count == 80, "移到废纸篓交给上层，界面不自己删")
+    let sys = InstalledApp(path: "/System/Applications/Calendar.app", bundleID: "com.apple.iCal", name: "日历")
+    let user = InstalledApp(path: "/Applications/X.app", bundleID: "x", name: "X")
+    let me = InstalledApp(path: "/Applications/Deckfold.app", bundleID: Bundle.main.bundleIdentifier, name: "me")
+    check(!Trash.canTrash(sys) && Trash.canTrash(user) && (Bundle.main.bundleIdentifier == nil || !Trash.canTrash(me)), "系统 App、自己不能移")
+    check(!Trash.canTrash(InstalledApp(path: "/Applications/Safari.app", bundleID: "com.apple.Safari", name: "Safari")), "Safari 也是系统的（实际在 /System 下）")
+    check(Trash.isRunning(InstalledApp(path: "/System/Library/CoreServices/Finder.app", bundleID: nil, name: "访达")) && !Trash.isRunning(user), "识别正在运行")
     check(titles(v.center(of: folder()!.id)!) == ["打开", "重命名"], "文件夹菜单")
     // 空白处菜单
     var pinchState: Bool?
@@ -251,7 +260,7 @@ func uiChecks() {
     let beforeHide = model.layout
     pick(at(some), "从主屏幕移除")
     check(!v.visibleTitles.contains(some) && model.hiddenApps.map(\.name) == [some], "隐藏后不显示")
-    type(some); check(v.visibleTitles == [some] && titles(at(some)).last == "添加到主屏幕", "隐藏的仍能搜到")
+    type(some); check(v.visibleTitles == [some] && titles(at(some)).contains("添加到主屏幕"), "隐藏的仍能搜到")
     v.prepareToShow()
     model.rescanned(apps); check(!v.visibleTitles.contains(some), "重扫后仍隐藏")
     type(some); pick(at(some), "添加到主屏幕")

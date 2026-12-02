@@ -63,7 +63,7 @@ swift run -c release DeckfoldCheck all
 | Arrow keys | Move the selection |
 | ⌘← / ⌘→ | Previous / next page |
 | Esc | Clear search → close folder → close |
-| Right-click an icon | Show in Finder, remove from or add to the Home Screen, rename a folder |
+| Right-click an icon | Show in Finder, remove from or add to the Home Screen, move to Trash, rename a folder |
 | “⋯” at the top right | Settings and Quit |
 
 ### Four-finger pinch
@@ -80,7 +80,7 @@ Everything stays in `~/Library/Application Support/Deckfold/`:
 - `backups/` – automatic backups
 - `config.json` – the shortcut, if you changed it
 
-Removing an app from the Home Screen only hides it. Deckfold never deletes apps.
+Removing an app from the Home Screen only hides it. **Move to Trash** moves the app to the Trash, the same as Finder; it is only deleted when you empty the Trash. System apps cannot be moved.
 
 ## Known limitations
 

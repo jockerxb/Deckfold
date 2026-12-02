@@ -31,6 +31,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
             self?.hide()
             NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: app.path)])
         }
+        view.onTrash = { [weak self] app in DispatchQueue.main.async { self?.trash(app) } } // 等菜单收起
         view.moreMenu = { [weak self] in self?.buildMenu() }
         panel.contentView = view
         panel.delegate = self
@@ -193,6 +194,23 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
                               iconShown: status != nil, language: Language.current(), a)
     }
 
+    private func trash(_ app: InstalledApp) {
+        guard NSApp.modalWindow == nil else { return }
+        if Trash.isRunning(app) {
+            alert(L("“%@”正在运行", app.name), L("请先退出它，再移到废纸篓。"))
+            return
+        }
+        let go = alert(L("将“%@”移到废纸篓？", app.name), L("它会留在废纸篓里，清空废纸篓前都可以放回原处。放回后会回到原来的位置。"),
+                       buttons: [L("取消"), L("移到废纸篓")], destructive: 1, backToLauncher: true)
+        guard go == 1 else { return }
+        Trash.move(app) { [weak self] r in
+            switch r {
+            case .success: self?.rescan() // 文件监听也会触发，这里让图标立刻消失
+            case .failure(let e): self?.alert(L("没能移到废纸篓"), e.localizedDescription)
+            }
+        }
+    }
+
     private func changeShortcut() {
         guard NSApp.modalWindow == nil else { return }
         hide()
@@ -290,14 +308,16 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
     }
 
     @discardableResult
-    private func alert(_ title: String, _ text: String, buttons: [String] = []) -> Int {
+    /// destructive：那个按钮标红；第一个按钮是默认（回车）。backToLauncher：关掉弹窗后回到启动器。
+    private func alert(_ title: String, _ text: String, buttons: [String] = [], destructive: Int? = nil, backToLauncher: Bool = false) -> Int {
         hide()
         NSApp.activate(ignoringOtherApps: true)
         let a = NSAlert()
         a.messageText = title; a.informativeText = text
         for b in buttons { a.addButton(withTitle: b) }
+        if let d = destructive, a.buttons.indices.contains(d) { a.buttons[d].hasDestructiveAction = true }
         let r = a.runModal()
-        NSApp.hide(nil)
+        if backToLauncher { show() } else { NSApp.hide(nil) } // hide 是异步的，不能和 show 连用
         return r.rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
     }
 
