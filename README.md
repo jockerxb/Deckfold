@@ -1,9 +1,9 @@
-<p align="center"><img src="design/banner/banner.png" alt="Deckfold" width="100%"></p>
+<p align="center"><img src="design/banner/banner.zh-CN.png" alt="Deckfold" width="100%"></p>
 
-<p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
+<p align="center"><b>简体中文</b> · <a href="README.en.md">English</a></p>
 
 <p align="center">
-  <a href="https://github.com/jockerxb/Deckfold/releases/latest/download/Deckfold.zip"><img src="design/banner/download.png" alt="Download for macOS" width="320"></a>
+  <a href="https://github.com/jockerxb/Deckfold/releases/latest/download/Deckfold.zip"><img src="design/banner/download.zh-CN.png" alt="下载 macOS 版" width="320"></a>
 </p>
 <p align="center">
   <a href="https://github.com/jockerxb/Deckfold/releases/latest"><img src="https://img.shields.io/github/v/release/jockerxb/Deckfold?label=version" alt="version"></a>
@@ -14,124 +14,96 @@
 
 # Deckfold
 
-**Deckfold** brings back the full-screen launcher that macOS Tahoe removed.
+把 macOS Tahoe 删掉的启动台找回来。按 ⌥Space 打开，用法和原来一样。
 
-Press ⌥Space and it looks and works the way Launchpad did: paged grid, drag to rearrange, drop one app on another to make a folder. On first launch it imports your old Launchpad layout, so there's nothing to set up again.
+- **原汁原味**：7×5 分页、文件夹、拖拽整理，背景随壁纸变化
+- **无缝迁移**：首次打开自动导入旧启动台的布局
+- **打字就搜**：支持中文、拼音和首字母
+- **随手打开**：⌥Space（可更改）、程序坞图标或四指捏合
+- **轻量安静**：常驻后台，不联网，不收集数据
 
-- **Familiar**: 7×5 pages, folders, drag and drop, background matches your wallpaper
-- **Fast to find**: start typing to search, including pinyin and initials for Chinese names
-- **Easy to open**: ⌥Space (customizable), the Dock icon, or a four-finger pinch
-- **Low maintenance**: new apps appear automatically, layouts are backed up, right-click to hide or move to Trash
-- **Lightweight**: runs in the background, stays out of the Dock and ⌘Tab
+> 独立开源项目，与 Apple 无关。
 
-> Deckfold is an independent open-source project. It is not affiliated with Apple.
+## 系统要求
 
-## Features
+macOS 14 或更高，Apple 芯片或 Intel。
 
-- Paged 7×5 grid with smooth swiping
-- Folders: drop one icon on another, rename, reorder, drag out
-- Drag and drop between pages, with automatic layout backups
-- Search by name, English name, pinyin or initials
-- Imports your old Launchpad layout on first launch, if it is still on your Mac
-- Background matches your wallpaper
-- New, updated and removed apps are picked up right away
-- Open with ⌥Space (customizable), the Dock icon, or a four-finger pinch
-- Works over full-screen apps and on multiple displays
-- English and Chinese, switchable in the “⋯” menu
+**只在 macOS 27、Apple 芯片上测试过。** 其他版本和 Intel 能编译，但没有测试过，欢迎反馈。
 
-No accounts, no network access, no analytics.
+## 安装
 
-## Requirements
+<p align="center"><img src="design/banner/install.zh-CN.png" alt="安装步骤" width="100%"></p>
 
-macOS 14 or later, Apple silicon or Intel.
+1. **[下载 Deckfold.zip](https://github.com/jockerxb/Deckfold/releases/latest/download/Deckfold.zip)**，双击解压
+2. **把 `Deckfold.app` 拖进“应用程序”文件夹。** 不要在“下载”里直接打开：系统会把它放到临时位置运行，启动器里也看不到它自己
+3. 从“应用程序”里打开
 
-**Only tested on macOS 27 with Apple silicon.** Other versions and Intel Macs build fine but have not been tested. Reports are welcome.
+### 允许打开（只需第一次）
 
-## Install
+Deckfold 还没有经过 Apple 公证，第一次打开时系统会提示无法验证。
 
-<p align="center"><img src="design/banner/install.png" alt="How to install" width="100%"></p>
+1. 在弹出的对话框里点 **完成**，不要点“移到废纸篓”
+2. 打开 **系统设置 → 隐私与安全性**，往下拉到 **安全性**
+3. 在“已阻止 Deckfold…”旁边点 **仍要打开**，输入密码，再点一次 **仍要打开**
 
-1. **[Download Deckfold.zip](https://github.com/jockerxb/Deckfold/releases/latest/download/Deckfold.zip)** and double-click it to unzip.
-2. **Drag `Deckfold.app` into the `Applications` folder.** Don't open it from Downloads: macOS would run it from a temporary location, and it won't show up in the launcher.
-3. Open it from `Applications`.
-
-### Allow it to open (first launch only)
-
-Deckfold isn't notarized by Apple yet, so the first time you open it macOS says it can't verify the app.
-
-1. Click **Done** in that dialog. Don't click Move to Trash.
-2. Open **System Settings > Privacy & Security** and scroll down to **Security**.
-3. Next to “Deckfold was blocked…”, click **Open Anyway**, enter your password, then click **Open Anyway** again.
-
-You only need to do this once. If you're comfortable with Terminal, this does the same thing:
+之后就不用再做了。熟悉终端的话，也可以用这一行代替：
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Deckfold.app
 ```
 
-### First use
+也可以自己编译。
 
-- **Welcome screen**: the first launch shows one page to set the shortcut, **Open at Login** (recommended, so the shortcut works after a restart) and four-finger pinch. You can change all of them later in the “⋯” menu at the top right.
-- **Not in the Dock?** Deckfold runs in the background, so it gets no Dock icon while running. To keep one there, drag Deckfold from `Applications` to the Dock.
-- **Deckfold isn't in its own grid, or isn't in `Applications`?** It was probably opened straight from Downloads. Quit it from the “⋯” menu, drag it into `Applications`, and open it from there.
-- **Reinstalled and the welcome screen didn't show?** Deleting the app keeps its settings, so it remembers you've seen it. To see it again, quit Deckfold, run the command below, then open it:
+## 编译
 
-```bash
-defaults delete io.github.jockerxb.Deckfold guideDone
-```
-
-If you prefer, build it yourself instead.
-
-## Build
-
-You need Xcode or the Command Line Tools. There is no Xcode project; it is a plain Swift package.
+需要 Xcode 或 Command Line Tools。没有 Xcode 工程，是一个普通的 Swift Package。
 
 ```bash
 ./make-app.sh
 ```
 
-The app is written to `dist/Deckfold.app`. Use `./make-app.sh --universal` for both architectures.
+产物在 `dist/Deckfold.app`。`./make-app.sh --universal` 同时编译两种芯片。
 
-Run the checks:
+运行自检：
 
 ```bash
 swift run -c release DeckfoldCheck all
 ```
 
-## Usage
+## 使用
 
 | | |
 |---|---|
-| ⌥Space | Open / close |
-| Type | Search |
-| ↩ | Open the selected app |
-| Arrow keys | Move the selection |
-| ⌘← / ⌘→ | Previous / next page |
-| Esc | Clear search → close folder → close |
-| Right-click an icon | Show in Finder, remove from or add to the Home Screen, move to Trash, rename a folder |
-| “⋯” at the top right | Settings and Quit |
+| ⌥Space | 打开／关闭 |
+| 直接打字 | 搜索 |
+| ↩ | 打开选中的 App |
+| 方向键 | 移动选择 |
+| ⌘← / ⌘→ | 上一页／下一页 |
+| Esc | 清空搜索 → 收起文件夹 → 关闭 |
+| 图标上右键 | 在访达中显示、从主屏幕移除／添加、移到废纸篓、重命名文件夹 |
+| 右上角“⋯” | 设置和退出 |
 
-### Four-finger pinch
+### 四指捏合
 
-Turn it on in the “⋯” menu. Then turn off **Apps** in **System Settings > Trackpad > More Gestures**, or the system one opens too.
+在“⋯”菜单里打开。然后到“系统设置 → 触控板 → 更多手势”里关掉“App”，否则系统的也会同时弹出。
 
-It uses a private macOS framework (MultitouchSupport) to read touches. It may stop working after a macOS update; nothing else depends on it.
+它用 macOS 的私有框架（MultitouchSupport）读取触摸，系统升级后可能失效，不影响其他功能。
 
-## Your data
+## 你的数据
 
-Everything stays in `~/Library/Application Support/Deckfold/`:
+都在 `~/Library/Application Support/Deckfold/`：
 
-- `layout.json` – your layout
-- `backups/` – automatic backups
-- `config.json` – the shortcut, if you changed it
+- `layout.json`：布局
+- `backups/`：自动备份
+- `config.json`：快捷键（改过才有）
 
-Removing an app from the Home Screen only hides it. **Move to Trash** moves the app to the Trash, the same as Finder; it is only deleted when you empty the Trash. System apps cannot be moved. Apps that belong to an administrator are moved through Finder, which asks for your password; macOS asks once whether Deckfold may control Finder. Background services an app installed are not removed.
+“从主屏幕移除”只是隐藏。“移到废纸篓”和访达一样，只是移进废纸篓，清空废纸篓才会真的删除；系统自带的 App 不能移。属于管理员的 App 会通过访达移动，访达会要求输入密码；系统会询问一次是否允许 Deckfold 控制访达。App 装的后台服务不会被移除。
 
-## Known limitations
+## 已知不足
 
-- The wallpaper background relies on undocumented settings for aerial wallpapers. If it cannot find the image, it falls back to a system blur.
-- Your layout can only be arranged with the mouse or trackpad.
+- 航拍类动态壁纸的背景依赖未公开的系统配置，找不到时退回系统毛玻璃
+- 只能用鼠标或触控板整理布局
 
-## License
+## 许可
 
 [GPL-3.0](LICENSE)
