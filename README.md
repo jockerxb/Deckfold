@@ -67,7 +67,16 @@ You only need to do this once. If you're comfortable with Terminal, this does th
 xattr -dr com.apple.quarantine /Applications/Deckfold.app
 ```
 
-To keep it handy, drag Deckfold from `Applications` to the Dock. It runs in the background, so it has no Dock icon of its own while running.
+### First use
+
+- **Welcome screen**: the first launch shows one page to set the shortcut, **Open at Login** (recommended, so the shortcut works after a restart) and four-finger pinch. You can change all of them later in the “⋯” menu at the top right.
+- **Not in the Dock?** Deckfold runs in the background, so it gets no Dock icon while running. To keep one there, drag Deckfold from `Applications` to the Dock.
+- **Deckfold isn't in its own grid, or isn't in `Applications`?** It was probably opened straight from Downloads. Quit it from the “⋯” menu, drag it into `Applications`, and open it from there.
+- **Reinstalled and the welcome screen didn't show?** Deleting the app keeps its settings, so it remembers you've seen it. To see it again, quit Deckfold, run the command below, then open it:
+
+```bash
+defaults delete io.github.jockerxb.Deckfold guideDone
+```
 
 If you prefer, build it yourself instead.
 
