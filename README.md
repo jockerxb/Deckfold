@@ -41,7 +41,7 @@ macOS 14 or later, Apple silicon or Intel.
 
 Builds are not notarized by Apple yet, so macOS blocks the first launch:
 
-1. Unzip and move `Deckfold.app` to `Applications`.
+1. Download `Deckfold.zip` from [Releases](https://github.com/jockerxb/Deckfold/releases/latest), unzip, and move `Deckfold.app` to `Applications`.
 2. Open it once. macOS says it cannot be opened.
 3. Go to **System Settings > Privacy & Security**, scroll down, and click **Open Anyway**.
 

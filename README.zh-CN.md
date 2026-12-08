@@ -41,7 +41,7 @@ macOS 14 或更高，Apple 芯片或 Intel。
 
 目前没有经过 Apple 公证，首次打开会被系统拦下：
 
-1. 解压，把 `Deckfold.app` 移到“应用程序”
+1. 从 [Releases](https://github.com/jockerxb/Deckfold/releases/latest) 下载 `Deckfold.zip`，解压，把 `Deckfold.app` 移到“应用程序”
 2. 打开一次，系统会提示无法打开
 3. 到“系统设置 → 隐私与安全性”，往下找到“仍要打开”
 
