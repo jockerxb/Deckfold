@@ -51,7 +51,8 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
               hotKey.config.label, "\(hotKey.state)")
         // 手动打开（点程序坞、访达）时直接呼出；登录时自动启动则安静待在后台
         let event = NSAppleEventManager.shared().currentAppleEvent
-        let atLogin = event?.eventID == AEEventID(kAEOpenApplication)
+        // 登录项（SMAppService）由 launchd 启动，可能不带任何事件；手动打开总会带 oapp 事件
+        let atLogin = event == nil || event?.eventID == AEEventID(kAEOpenApplication)
             && event?.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
         updateStatusItem()
         Trackpad.shared.onGesture = { [weak self] in self?.handle($0) }
@@ -179,6 +180,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
             if ids.count == 1 { view.locate(ids[0]) } // 只有一个时直接定位
         }
         a.togglePinch = { [weak self] in self?.togglePinch() }
+        a.toggleLogin = { [weak self] in DispatchQueue.main.async { self?.setLoginItem(!LoginItem.isOn) } }
         a.toggleIcon = { [weak self] in
             UserDefaults.standard.set(self?.status == nil, forKey: Self.menuBarKey)
             self?.updateStatusItem()
@@ -191,7 +193,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
             DispatchQueue.main.async { Language.relaunch() } // 等菜单收起
         }
         return MainMenu.build(hasRemoved: !model.hiddenApps.isEmpty, pinch: Trackpad.shared.isAvailable ? pinchOn : nil,
-                              iconShown: status != nil, language: Language.current(), a)
+                              login: LoginItem.isOn, iconShown: status != nil, language: Language.current(), a)
     }
 
     private func trash(_ app: InstalledApp) {
@@ -244,10 +246,8 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         var a = OnboardingView.Actions()
         a.hotKey = { [weak self] in (self?.hotKey.config.label ?? "", self?.hotKey.state == .ok) }
         a.changeHotKey = { [weak self] in DispatchQueue.main.async { self?.changeShortcut() } }
-        a.revealApp = { [weak self] in
-            self?.hide()
-            NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
-        }
+        a.loginItem = { LoginItem.isOn }
+        a.setLoginItem = { [weak self] on in DispatchQueue.main.async { self?.setLoginItem(on); self?.view.onboarding?.refresh() } }
         a.pinch = { [weak self] in Trackpad.shared.isAvailable ? self?.pinchOn : nil }
         a.setPinch = { [weak self] on in
             UserDefaults.standard.set(true, forKey: Self.pinchHintKey) // 引导里已经说过了
@@ -262,6 +262,18 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
             self?.view.endOnboarding()
         }
         view.startOnboarding(OnboardingView(a))
+    }
+
+    /// 登录时打开。被用户在系统设置里关掉过的，要去系统设置里打开。
+    private func setLoginItem(_ on: Bool) {
+        let back = view.onboarding != nil // 从引导里来的，关掉弹窗回到引导
+        if let err = LoginItem.set(on) {
+            alert(L("没能更改“登录时打开”"), err, backToLauncher: back)
+        } else if on, LoginItem.needsApproval {
+            let go = alert(L("还需要在系统设置里允许"), L("请在“系统设置 → 通用 → 登录项”里打开 Deckfold。"),
+                           buttons: [L("好"), L("打开登录项设置")], backToLauncher: back)
+            if go == 1 { hide(); LoginItem.openSettings() }
+        }
     }
 
     private func openTrackpadSettings() {

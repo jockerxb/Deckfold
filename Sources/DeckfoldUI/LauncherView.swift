@@ -309,12 +309,11 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
         onboarding = nil
         focusSearch()
     }
-    /// 引导期间焦点在本视图：回车继续，Esc 跳过，其他键忽略。
+    /// 引导期间焦点在本视图：回车、Esc 都结束引导，其他键忽略。
     public override func keyDown(with e: NSEvent) {
         guard let o = onboarding else { super.keyDown(with: e); return }
         switch e.keyCode {
-        case 36, 76: o.advance()
-        case 53: o.finish()
+        case 36, 76, 53: o.finish()
         default: break
         }
     }

@@ -180,19 +180,17 @@ func servicesChecks() {
     func plist(_ name: String, _ p: [String: Any]) {
         try! PropertyListSerialization.data(fromPropertyList: p, format: .xml, options: 0).write(to: dir.appendingPathComponent(name + ".plist"))
     }
-    plist("com.oray.awesun.helper", ["Label": "com.oray.awesun.helper", "ProgramArguments": ["/Applications/AweSun.app/Contents/Helpers/AweSun_Helper"]])
-    plist("com.oray.awesun.agent", ["Label": "com.oray.awesun.agent", "Program": "/Applications/AweSun.app/Contents/MacOS/agent"])
+    plist("com.example.remote.helper", ["Label": "com.example.remote.helper", "ProgramArguments": ["/Applications/Remote.app/Contents/Helpers/Remote_Helper"]])
+    plist("com.example.remote.agent", ["Label": "com.example.remote.agent", "Program": "/Applications/Remote.app/Contents/MacOS/agent"])
     plist("com.vendor.assoc", ["Label": "com.vendor.assoc", "Program": "/Library/Vendor/updater", "AssociatedBundleIdentifiers": ["com.vendor.word"]])
     plist("com.microsoft.autoupdate", ["Label": "com.microsoft.autoupdate", "Program": "/Library/Application Support/Microsoft/MAU/agent"])
-    plist("com.other.prefix", ["Label": "com.other.prefix", "Program": "/Applications/AweSunX.app/Contents/MacOS/x"])
+    plist("com.other.prefix", ["Label": "com.other.prefix", "Program": "/Applications/RemoteX.app/Contents/MacOS/x"])
     try! Data("not a plist".utf8).write(to: dir.appendingPathComponent("broken.plist"))
     let d = [dir.path]
-    check(BackgroundServices.find(appPath: "/Applications/AweSun.app", bundleID: "com.oray.sunlogin", dirs: d) == ["com.oray.awesun.agent", "com.oray.awesun.helper"], "指向 App 内部的服务")
+    check(BackgroundServices.find(appPath: "/Applications/Remote.app", bundleID: "com.example.remoteapp", dirs: d) == ["com.example.remote.agent", "com.example.remote.helper"], "指向 App 内部的服务")
     check(BackgroundServices.find(appPath: "/Applications/Word.app", bundleID: "com.vendor.word", dirs: d) == ["com.vendor.assoc"], "声明属于这个 App 的服务")
     check(BackgroundServices.find(appPath: "/Applications/Microsoft Word.app", bundleID: "com.microsoft.Word", dirs: d).isEmpty, "不按厂商前缀猜")
     check(BackgroundServices.find(appPath: "/Applications/Plain.app", bundleID: nil, dirs: d + ["/nonexistent"]).isEmpty, "没有服务、目录不存在、坏文件都不出错")
-    let real = BackgroundServices.find(appPath: "/Applications/AweSun.app", bundleID: "com.oray.sunlogin.macclient")
-    print("  本机：AweSun 的后台服务 \(real.count) 个")
 }
 
 /// 在临时目录里真的安装 / 更新 / 卸载一个 App，验证监听 → 扫描 → 布局 整条链路。
