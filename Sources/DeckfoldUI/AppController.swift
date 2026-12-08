@@ -38,6 +38,9 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         hotKey = HotKey(HotKeyConfig.load(from: store.dir)) { [weak self] in self?.toggle() }
         NSWorkspace.shared.notificationCenter.addObserver(
             self, selector: #selector(hide), name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
+        // 从程序坞、Spotlight 等别处打开新装的 App，也去掉小蓝点
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(appLaunched(_:)), name: NSWorkspace.didLaunchApplicationNotification, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(hide), name: NSApplication.didChangeScreenParametersNotification, object: nil)
         NotificationCenter.default.addObserver(
@@ -71,8 +74,8 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         let installed = Scanner.scan()
         var note: String?
         switch store.load() {
-        case .loaded(let l): model.replace(l, installed: installed)
-        case .recovered(let l, let msg): note = msg; model.replace(l, installed: installed)
+        case .loaded(let l): model.replace(l, installed: installed, markNew: true)
+        case .recovered(let l, let msg): note = msg; model.replace(l, installed: installed, markNew: true)
         case .unreadable(let msg): note = msg; model.replace(Layout(), installed: installed)
         case .corrupt(let msg): note = msg; importOrEmpty(installed)
         case .missing: importOrEmpty(installed)
@@ -131,8 +134,14 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
 
     public func windowDidResignKey(_ n: Notification) { hide() }
 
+    @objc private func appLaunched(_ n: Notification) {
+        guard let url = (n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleURL else { return }
+        model.opened(path: url.standardizedFileURL.path)
+    }
+
     private func launch(_ app: InstalledApp) {
         hide()
+        model.opened(path: app.path)
         // 点的是 Deckfold 自己：已经在运行，关闭面板即可，不要再弹出来
         if app.bundleID == Bundle.main.bundleIdentifier { return }
         let c = NSWorkspace.OpenConfiguration()

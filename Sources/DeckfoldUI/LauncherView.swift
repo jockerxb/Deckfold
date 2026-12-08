@@ -508,7 +508,6 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
             if hidden { self?.locate(t.id) }
         })
         if let app = model.resolved[t.id], Trash.canTrash(app) {
-            m.addItem(.separator())
             m.addItem(ActionItem(L("移到废纸篓")) { [weak self] in self?.onTrash?(app) })
         }
         return m

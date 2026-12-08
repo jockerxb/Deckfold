@@ -47,9 +47,10 @@ public final class AppModel {
         onChange?()
     }
 
-    public func replace(_ new: Layout, installed: [InstalledApp]) {
+    /// markNew：已有的布局里多出来的 App 算新装（Deckfold 没运行时装的）
+    public func replace(_ new: Layout, installed: [InstalledApp], markNew: Bool = false) {
         layout = new
-        resolved = reconcile(&layout, installed: installed)
+        resolved = reconcile(&layout, installed: installed, markNew: markNew)
         save()
         onChange?()
     }
@@ -57,8 +58,19 @@ public final class AppModel {
     public func rescanned(_ installed: [InstalledApp]) {
         guard !installed.isEmpty else { return } // 扫描失败不动现有布局
         let (l, r) = (layout, resolved)
-        resolved = reconcile(&layout, installed: installed)
+        resolved = reconcile(&layout, installed: installed, markNew: true)
         guard layout != l || resolved != r else { return }
+        save()
+        onChange?()
+    }
+
+    /// 打开过了（不管从哪里打开），去掉小蓝点。
+    public func opened(path: String) {
+        var changed = false
+        layout.updateRefs { r in
+            if r.isUnopened, r.path == path { r.unopened = nil; changed = true }
+        }
+        guard changed else { return }
         save()
         onChange?()
     }
@@ -81,7 +93,7 @@ public final class AppModel {
     func shown(_ a: AppRef) -> Tile? { a.isHidden ? nil : tile(a) }
     /// 不管隐藏与否：搜索也能找到隐藏的 App
     func tile(_ a: AppRef) -> Tile? {
-        resolved[a.id].map { Tile(id: a.id, title: $0.name, paths: [$0.path], isFolder: false, stamps: [$0.stamp]) }
+        resolved[a.id].map { Tile(id: a.id, title: $0.name, paths: [$0.path], isFolder: false, stamps: [$0.stamp], isNew: a.isUnopened) }
     }
     func chunk(_ t: [Tile]) -> [[Tile]] {
         t.isEmpty ? [[]] : stride(from: 0, to: t.count, by: Layout.capacity).map { Array(t[$0..<min($0 + Layout.capacity, t.count)]) }

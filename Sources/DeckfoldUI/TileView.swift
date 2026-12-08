@@ -7,6 +7,7 @@ struct Tile {
     var paths: [String]     // App 一个；文件夹为前 9 个
     var isFolder: Bool
     var stamps: [Double]
+    var isNew = false       // 新装、还没打开过
 }
 
 /// 单个图标。鼠标事件统一由 LauncherView 处理，自己不接收。
@@ -49,14 +50,14 @@ final class TileView: NSView {
     override func accessibilityPerformPress() -> Bool { onPress?(); return onPress != nil }
 
     func update(_ t: Tile) {
-        guard t.title != tile.title || t.paths != tile.paths || t.isFolder != tile.isFolder || t.stamps != tile.stamps else { return }
+        guard t.title != tile.title || t.paths != tile.paths || t.isFolder != tile.isFolder || t.stamps != tile.stamps || t.isNew != tile.isNew else { return }
         tile = t
         apply()
         needsLayout = true
     }
 
     private func apply() {
-        label.stringValue = tile.title
+        setLabel()
         setAccessibilityLabel(tile.isFolder ? L("文件夹 %@", tile.title) : tile.title)
         plate.isHidden = !tile.isFolder
         icons.forEach { $0.removeFromSuperlayer() }
@@ -95,8 +96,23 @@ final class TileView: NSView {
         } else { icons.first?.frame = f }
         CATransaction.commit()
         label.font = .systemFont(ofSize: iconSize < 70 ? 12 : 13, weight: .medium)
+        setLabel()
         label.frame = NSRect(x: 2, y: f.maxY + 4, width: bounds.width - 4, height: 20)
     }
+
+    /// 新装的 App 名字前加小蓝点（旧启动台的样式）
+    private func setLabel() {
+        guard tile.isNew else { label.stringValue = tile.title; return }
+        let s = NSMutableAttributedString(string: "● ", attributes: [
+            .foregroundColor: NSColor(red: 0.30, green: 0.64, blue: 1, alpha: 1),
+            .font: NSFont.systemFont(ofSize: (label.font?.pointSize ?? 13) * 0.62),
+            .baselineOffset: 1.5])
+        s.append(NSAttributedString(string: tile.title, attributes: [.foregroundColor: label.textColor ?? .white, .font: label.font as Any]))
+        let p = NSMutableParagraphStyle(); p.alignment = .center; p.lineBreakMode = .byTruncatingTail
+        s.addAttribute(.paragraphStyle, value: p, range: NSRange(location: 0, length: s.length))
+        label.attributedStringValue = s
+    }
+    var showsNewDot: Bool { label.attributedStringValue.string.hasPrefix("● ") }
 
     /// 拿起：略微放大
     func lift() { Spring.scale(self, from: 1, to: 1.1, about: iconCenter) }

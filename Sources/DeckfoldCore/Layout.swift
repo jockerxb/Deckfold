@@ -8,6 +8,12 @@ public struct AppRef: Codable, Equatable {
     /// 用户隐藏的。可选类型：旧的 layout.json 没有这个字段也能读
     public var hidden: Bool?
     public var isHidden: Bool { hidden == true }
+    /// 新装、还没打开过：名字前显示小蓝点。同样是可选类型
+    public var unopened: Bool?
+    public var isUnopened: Bool { unopened == true }
+    /// 上次看到的「添加日期」和版本号：日期变新、版本没变，就是重装
+    public var added: Double?
+    public var version: String?
     public init(id: UUID = UUID(), bundleID: String?, path: String, name: String) {
         self.id = id; self.bundleID = bundleID; self.path = path; self.name = name
     }

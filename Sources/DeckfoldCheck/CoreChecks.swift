@@ -65,6 +65,54 @@ func coreChecks() {
     let moved = InstalledApp(path: "/Applications/sub/Y.app", bundleID: "t.Y", name: "Y")
     _ = reconcile(&m, installed: [x, moved, z])
     check(m.allRefs.count == 3 && m.allRefs[1].path == "/Applications/sub/Y.app", "移动后匹配")
+    // 新装的 App：小蓝点标记
+    var nl = Layout()
+    _ = reconcile(&nl, installed: [x, y], markNew: true)
+    check(nl.allRefs.allSatisfy { !$0.isUnopened }, "空布局第一次建立不算新装")
+    var nl2 = Layout()
+    _ = reconcile(&nl2, installed: [x, y])
+    _ = reconcile(&nl2, installed: [x, y, z], markNew: true)
+    check(nl2.allRefs.map(\.isUnopened) == [false, false, true], "已有布局里多出来的算新装")
+    _ = reconcile(&nl2, installed: [x, y, z], markNew: true)
+    check(nl2.allRefs.map(\.isUnopened) == [false, false, true], "再扫描保持标记")
+    var nl3 = Layout()
+    _ = reconcile(&nl3, installed: [x])
+    _ = reconcile(&nl3, installed: [x, y])
+    check(nl3.allRefs.allSatisfy { !$0.isUnopened }, "不要求标记时不标")
+    nl2.updateRefs { if $0.name == "X" { $0.hidden = true } }
+    _ = reconcile(&nl2, installed: [x, y, z], markNew: true)
+    check(nl2.allRefs[0].isHidden, "移除了但还装着：仍然隐藏")
+    _ = reconcile(&nl2, installed: [y, z], markNew: true)
+    _ = reconcile(&nl2, installed: [x, y, z], markNew: true)
+    check(!nl2.allRefs[0].isHidden && nl2.allRefs[0].isUnopened && nl2.allRefs.map(\.name) == ["X", "Y", "Z"], "移除后卸载再重装：回到原位，带蓝点")
+    nl2.updateRefs { if $0.name == "X" { $0.unopened = nil } }
+    // 覆盖安装：添加日期变新。版本没变是重装，要显示；版本变了是更新，不动
+    func inst(_ n: String, added: Double, version: String) -> InstalledApp {
+        InstalledApp(path: "/Applications/\(n).app", bundleID: "t." + n, name: n, added: added, version: version)
+    }
+    var ov = Layout()
+    _ = reconcile(&ov, installed: [inst("P", added: 100, version: "1"), inst("Q", added: 100, version: "1")])
+    ov.updateRefs { $0.hidden = true }
+    _ = reconcile(&ov, installed: [inst("P", added: 100, version: "1"), inst("Q", added: 100, version: "1")], markNew: true)
+    check(ov.allRefs.allSatisfy { $0.isHidden && !$0.isUnopened }, "日期没变：仍然隐藏")
+    _ = reconcile(&ov, installed: [inst("P", added: 200, version: "1"), inst("Q", added: 200, version: "2")], markNew: true)
+    check(!ov.allRefs[0].isHidden && ov.allRefs[0].isUnopened, "覆盖重装（版本没变）：显示，带蓝点")
+    check(ov.allRefs[1].isHidden && !ov.allRefs[1].isUnopened && ov.allRefs[1].version == "2", "更新（版本变了）：仍然隐藏，记下新版本")
+    _ = reconcile(&ov, installed: [inst("P", added: 200, version: "1"), inst("Q", added: 300, version: "2")], markNew: true)
+    check(!ov.allRefs[1].isHidden, "更新之后再覆盖重装：显示")
+    ov.updateRefs { $0.hidden = true; $0.unopened = nil }
+    var half = inst("P", added: 400, version: "1"); half.version = nil
+    _ = reconcile(&ov, installed: [half, inst("Q", added: 300, version: "2")], markNew: true)
+    check(ov.allRefs[0].isHidden && ov.allRefs[0].added == 200, "装到一半（读不到版本）：不记")
+    _ = reconcile(&ov, installed: [inst("P", added: 400, version: "1"), inst("Q", added: 300, version: "2")], markNew: true)
+    check(!ov.allRefs[0].isHidden && ov.allRefs[0].isUnopened, "装完后识别为重装")
+    var legacy = Layout()
+    _ = reconcile(&legacy, installed: [app("L")])
+    legacy.updateRefs { $0.hidden = true; $0.added = nil }
+    _ = reconcile(&legacy, installed: [inst("L", added: 500, version: "1")], markNew: true)
+    check(legacy.allRefs[0].isHidden && legacy.allRefs[0].added == 500, "旧布局没有日期：先记下，不当重装")
+    let enc = try! JSONEncoder().encode(nl2), dec = try! JSONDecoder().decode(Layout.self, from: enc)
+    check(dec == nl2 && !String(decoding: try! JSONEncoder().encode(nl3), as: UTF8.self).contains("unopened"), "标记能存取，没有时不写字段")
     var d = Layout()
     let dup = [app("D1", id: "same"), app("D2", id: "same"), InstalledApp(path: "/A/S.app", bundleID: nil, name: "S")]
     _ = reconcile(&d, installed: dup)

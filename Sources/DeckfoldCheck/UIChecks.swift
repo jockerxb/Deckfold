@@ -184,6 +184,7 @@ func uiChecks() {
     v.onReveal = { revealed.append($0.name) }
     let some = page(0)[0]
     check(titles(at(some)) == ["打开", "在访达中显示", "从主屏幕移除", "移到废纸篓"], "App 菜单 \(titles(at(some)))")
+    check(v.contextMenu(at: at(some))!.items.map(\.isSeparatorItem) == [false, false, true, false, false], "只有一条分割线")
     var trashed: [String] = []
     v.onTrash = { trashed.append($0.name) }
     pick(at(some), "移到废纸篓"); check(trashed == [some] && model.resolved.count == 80, "移到废纸篓交给上层，界面不自己删")
@@ -289,6 +290,15 @@ func uiChecks() {
     check(model.resolved.count == 40, "卸载后只剩 40 个")
     model.rescanned(apps); spin(0.3)
     intact("重装")
+    check(model.layout.allRefs.filter(\.isUnopened).count == 40, "卸载后重装回到原位，带蓝点")
+    // 新装的 App 小蓝点：打开后清掉
+    let fresh = InstalledApp(path: "/Applications/New.app", bundleID: "t.new", name: "New")
+    model.rescanned(apps + [fresh]); spin(0.3)
+    func freshRef() -> AppRef? { model.layout.allRefs.first { $0.path == fresh.path } }
+    check(freshRef()?.isUnopened == true, "新装的有标记")
+    model.opened(path: "/Applications/A00.app"); check(freshRef()?.isUnopened == true, "打开别的不影响")
+    model.opened(path: fresh.path); check(freshRef()?.isUnopened == false, "打开后去掉标记")
+    model.rescanned(apps); spin(0.3)
     // 面板参数
     check(w.level.rawValue > NSWindow.Level.statusBar.rawValue && w.canBecomeKey
         && w.collectionBehavior.isSuperset(of: [.canJoinAllSpaces, .fullScreenAuxiliary]), "面板层级")

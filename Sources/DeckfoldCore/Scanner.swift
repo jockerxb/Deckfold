@@ -9,8 +9,14 @@ public struct InstalledApp: Equatable {
     public var stamp: Double
     /// LSApplicationCategoryType
     public var category: String?
-    public init(path: String, bundleID: String?, name: String, aliases: [String] = [], stamp: Double = 0, category: String? = nil) {
+    /// 放进所在文件夹的时间（访达的「添加日期」），重装、覆盖安装后会变
+    public var added: Double
+    /// 版本号：用来区分重装和更新
+    public var version: String?
+    public init(path: String, bundleID: String?, name: String, aliases: [String] = [], stamp: Double = 0, category: String? = nil,
+                added: Double = 0, version: String? = nil) {
         self.path = path; self.bundleID = bundleID; self.name = name; self.stamp = stamp; self.category = category
+        self.added = added; self.version = version
         keys = SearchKeys(name: name, aliases: aliases)
     }
 }
@@ -52,7 +58,11 @@ public enum Scanner {
         return InstalledApp(path: path, bundleID: id,
                             name: strip(FileManager.default.displayName(atPath: path)), aliases: aliases,
                             stamp: max(mtime(path), mtime(path + "/Contents/Info.plist"), mtime(path + "/Contents/Resources")),
-                            category: info["LSApplicationCategoryType"] as? String)
+                            category: info["LSApplicationCategoryType"] as? String,
+                            added: (try? URL(fileURLWithPath: path).resourceValues(forKeys: [.addedToDirectoryDateKey]))?
+                                .addedToDirectoryDate?.timeIntervalSince1970 ?? 0,
+                            version: [info["CFBundleShortVersionString"], info["CFBundleVersion"]].compactMap { $0 as? String }
+                                .joined(separator: " ").nilIfEmpty)
     }
 
     private static func mtime(_ p: String) -> Double {
@@ -60,3 +70,5 @@ public enum Scanner {
     }
     private static func strip(_ s: String) -> String { s.hasSuffix(".app") ? String(s.dropLast(4)) : s }
 }
+
+private extension String { var nilIfEmpty: String? { isEmpty ? nil : self } }
