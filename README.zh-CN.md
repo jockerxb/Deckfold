@@ -2,6 +2,16 @@
 
 <p align="center"><a href="README.md">English</a> · <b>简体中文</b></p>
 
+<p align="center">
+  <a href="https://github.com/jockerxb/Deckfold/releases/latest/download/Deckfold.zip"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD%20macOS%20%E7%89%88-0A84FF?style=for-the-badge&logo=apple&logoColor=white" alt="下载 macOS 版" height="44"></a>
+</p>
+<p align="center">
+  <a href="https://github.com/jockerxb/Deckfold/releases/latest"><img src="https://img.shields.io/github/v/release/jockerxb/Deckfold?label=version" alt="version"></a>
+  <img src="https://img.shields.io/badge/macOS-14%2B-lightgrey" alt="macOS 14+">
+  <img src="https://img.shields.io/badge/Apple%20silicon%20%2B%20Intel-lightgrey" alt="Apple silicon + Intel">
+  <img src="https://img.shields.io/github/license/jockerxb/Deckfold" alt="GPL-3.0">
+</p>
+
 # Deckfold
 
 **Deckfold** 是一个 macOS 全屏 App 启动器，把 Tahoe 删掉的启动台找回来。
@@ -39,11 +49,25 @@ macOS 14 或更高，Apple 芯片或 Intel。
 
 ## 安装
 
-目前没有经过 Apple 公证，首次打开会被系统拦下：
+1. **[下载 Deckfold.zip](https://github.com/jockerxb/Deckfold/releases/latest/download/Deckfold.zip)**，双击解压
+2. **把 `Deckfold.app` 拖进“应用程序”文件夹。** 不要在“下载”里直接打开：系统会把它放到临时位置运行，启动器里也看不到它自己
+3. 从“应用程序”里打开
 
-1. 从 [Releases](https://github.com/jockerxb/Deckfold/releases/latest) 下载 `Deckfold.zip`，解压，把 `Deckfold.app` 移到“应用程序”
-2. 打开一次，系统会提示无法打开
-3. 到“系统设置 → 隐私与安全性”，往下找到“仍要打开”
+### 允许打开（只需第一次）
+
+Deckfold 还没有经过 Apple 公证，第一次打开时系统会提示无法验证。
+
+1. 在弹出的对话框里点 **完成**，不要点“移到废纸篓”
+2. 打开 **系统设置 → 隐私与安全性**，往下拉到 **安全性**
+3. 在“已阻止 Deckfold…”旁边点 **仍要打开**，输入密码，再点一次 **仍要打开**
+
+之后就不用再做了。熟悉终端的话，也可以用这一行代替：
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Deckfold.app
+```
+
+想随手打开的话，把“应用程序”里的 Deckfold 拖到程序坞。它在后台运行，运行时程序坞里不会自动出现图标。
 
 也可以自己编译。
 

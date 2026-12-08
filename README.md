@@ -2,6 +2,16 @@
 
 <p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
 
+<p align="center">
+  <a href="https://github.com/jockerxb/Deckfold/releases/latest/download/Deckfold.zip"><img src="https://img.shields.io/badge/Download%20for%20macOS-0A84FF?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS" height="44"></a>
+</p>
+<p align="center">
+  <a href="https://github.com/jockerxb/Deckfold/releases/latest"><img src="https://img.shields.io/github/v/release/jockerxb/Deckfold?label=version" alt="version"></a>
+  <img src="https://img.shields.io/badge/macOS-14%2B-lightgrey" alt="macOS 14+">
+  <img src="https://img.shields.io/badge/Apple%20silicon%20%2B%20Intel-lightgrey" alt="Apple silicon + Intel">
+  <img src="https://img.shields.io/github/license/jockerxb/Deckfold" alt="GPL-3.0">
+</p>
+
 # Deckfold
 
 **Deckfold** brings back the full-screen launcher that macOS Tahoe removed.
@@ -39,11 +49,25 @@ macOS 14 or later, Apple silicon or Intel.
 
 ## Install
 
-Builds are not notarized by Apple yet, so macOS blocks the first launch:
+1. **[Download Deckfold.zip](https://github.com/jockerxb/Deckfold/releases/latest/download/Deckfold.zip)** and double-click it to unzip.
+2. **Drag `Deckfold.app` into the `Applications` folder.** Don't open it from Downloads: macOS would run it from a temporary location, and it won't show up in the launcher.
+3. Open it from `Applications`.
 
-1. Download `Deckfold.zip` from [Releases](https://github.com/jockerxb/Deckfold/releases/latest), unzip, and move `Deckfold.app` to `Applications`.
-2. Open it once. macOS says it cannot be opened.
-3. Go to **System Settings > Privacy & Security**, scroll down, and click **Open Anyway**.
+### Allow it to open (first launch only)
+
+Deckfold isn't notarized by Apple yet, so the first time you open it macOS says it can't verify the app.
+
+1. Click **Done** in that dialog. Don't click Move to Trash.
+2. Open **System Settings > Privacy & Security** and scroll down to **Security**.
+3. Next to “Deckfold was blocked…”, click **Open Anyway**, enter your password, then click **Open Anyway** again.
+
+You only need to do this once. If you're comfortable with Terminal, this does the same thing:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Deckfold.app
+```
+
+To keep it handy, drag Deckfold from `Applications` to the Dock. It runs in the background, so it has no Dock icon of its own while running.
 
 If you prefer, build it yourself instead.
 
