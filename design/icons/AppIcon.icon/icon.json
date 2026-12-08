@@ -1,0 +1,63 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "extended-srgb:0.24706,0.83922,0.75294,1.00000",
+      "extended-srgb:0.05490,0.49804,0.65882,1.00000"
+    ]
+  },
+  "groups": [
+    {
+      "name": "Apps",
+      "layers": [
+        {
+          "name": "Dots",
+          "image-name": "dots.svg",
+          "glass": false
+        },
+        {
+          "name": "Tiles",
+          "image-name": "apps.svg",
+          "glass": false
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.3
+      }
+    },
+    {
+      "name": "Card",
+      "layers": [
+        {
+          "name": "Card",
+          "image-name": "card.svg",
+          "glass": true
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.4
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.2
+      }
+    },
+    {
+      "name": "Pages",
+      "layers": [
+        {
+          "name": "Pages",
+          "image-name": "pages.svg",
+          "glass": true,
+          "opacity": 0.4
+        }
+      ]
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}

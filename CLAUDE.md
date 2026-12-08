@@ -19,7 +19,8 @@ macOS 启动器，替代被 Tahoe 删掉的 Launchpad。GPL-3.0，macOS 14+，�
 ## 命令
 - 打包：`./make-app.sh` → `dist/Deckfold.app`。「应用程序」里的那份要另外复制
 - 自检：`swift run -c release DeckfoldCheck core|wallpaper|watcher|ui|pinch|guide|settings|hotkey|l10n|services`；`live` 用真实数据只读核对
-- 图标：`python3 design/icons/make_icon_E.py design/icons`，选用 `E-玻璃轻.png`
+- 图标：`python3 design/icons/make_icon_E.py design/icons`，选用 `E-玻璃轻.png`，做成 `Resources/AppIcon.icns`（macOS 14～25）
+- 分层图标：`python3 design/icons/make_icon_layers.py` 生成 `design/icons/AppIcon.icon`（macOS 26+），打包时用 Xcode 的 actool 编进 `Assets.car`。预览：Icon Composer 自带的 `ictool`
 
 ## 版本号
 - 规则见全局约定：新功能升第二位（0.2 → 0.3），只修 bug 加第三位（0.3.1），签名公证且 Intel 真机测过后升 1.0

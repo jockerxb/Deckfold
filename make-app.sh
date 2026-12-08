@@ -22,7 +22,20 @@ strip -S -x "$BIN" # 去掉调试信息，里面带有编译者的本机路径
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Deckfold"
-cp Resources/AppIcon.icns "$APP/Contents/Resources/"
+cp Resources/AppIcon.icns "$APP/Contents/Resources/" # macOS 14～25 用这份
+# 分层图标（macOS 26+，跟随深色、透明、着色外观）。需要完整 Xcode 的 actool，没有就只用 .icns
+ICON_KEY=""
+DEV=$(xcode-select -p)
+[ -x "$DEV/usr/bin/actool" ] || DEV=/Applications/Xcode.app/Contents/Developer
+if [ -x "$DEV/usr/bin/actool" ]; then
+  T=$(mktemp -d)
+  DEVELOPER_DIR="$DEV" xcrun --sdk macosx actool --compile "$T" --platform macosx --minimum-deployment-target 14.0 \
+    --app-icon AppIcon --output-partial-info-plist "$T/icon.plist" design/icons/AppIcon.icon >/dev/null
+  cp "$T/Assets.car" "$APP/Contents/Resources/"
+  ICON_KEY="<key>CFBundleIconName</key><string>AppIcon</string>"
+else
+  echo "没有找到 actool，只用 AppIcon.icns" >&2
+fi
 cp -R Resources/*.lproj "$APP/Contents/Resources/"
 cat > "$APP/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
@@ -30,6 +43,7 @@ cat > "$APP/Contents/Info.plist" <<P
 <plist version="1.0"><dict>
 <key>CFBundleExecutable</key><string>Deckfold</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
+$ICON_KEY
 <key>CFBundleIdentifier</key><string>io.github.jockerxb.Deckfold</string>
 <key>CFBundleName</key><string>Deckfold</string>
 <key>CFBundlePackageType</key><string>APPL</string>
