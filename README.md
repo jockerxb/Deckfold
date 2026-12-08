@@ -1,8 +1,18 @@
+<p align="center"><img src="design/banner/banner.png" alt="Deckfold" width="100%"></p>
+
+<p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
+
 # Deckfold
 
-[简体中文](README.zh-CN.md)
+**Deckfold** brings back the full-screen launcher that macOS Tahoe removed.
 
-A full-screen app launcher for macOS, for people who miss Launchpad.
+Press ⌥Space and it looks and works the way Launchpad did: paged grid, drag to rearrange, drop one app on another to make a folder. On first launch it imports your old Launchpad layout, so there's nothing to set up again.
+
+- **Familiar**: 7×5 pages, folders, drag and drop, background matches your wallpaper
+- **Fast to find**: start typing to search, including pinyin and initials for Chinese names
+- **Easy to open**: ⌥Space (customizable), the Dock icon, or a four-finger pinch
+- **Low maintenance**: new apps appear automatically, layouts are backed up, right-click to hide or move to Trash
+- **Lightweight**: runs in the background, stays out of the Dock and ⌘Tab
 
 > Deckfold is an independent open-source project. It is not affiliated with Apple.
 

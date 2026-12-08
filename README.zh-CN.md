@@ -1,8 +1,18 @@
+<p align="center"><img src="design/banner/banner.zh-CN.png" alt="Deckfold" width="100%"></p>
+
+<p align="center"><a href="README.md">English</a> · <b>简体中文</b></p>
+
 # Deckfold
 
-[English](README.md)
+**Deckfold** 是一个 macOS 全屏 App 启动器，把 Tahoe 删掉的启动台找回来。
 
-macOS 全屏应用启动器，给怀念启动台（Launchpad）的人。
+按 ⌥Space 打开，界面和操作都跟原来的启动台一样：分页网格、拖拽排序、叠成文件夹。第一次打开时会自动导入你原来的布局，不用重新整理。
+
+- **熟悉**：7×5 分页、文件夹、拖拽整理，背景随壁纸变化
+- **好找**：直接打字搜索，支持中文、拼音和首字母
+- **顺手**：⌥Space（可更改）、程序坞图标或四指捏合打开
+- **省心**：新装的 App 自动出现，布局自动备份；右键可隐藏或移到废纸篓
+- **轻量**：常驻后台，不占程序坞和 ⌘Tab
 
 > Deckfold 是独立的开源项目，与 Apple 无关。
 

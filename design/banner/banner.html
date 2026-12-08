@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1280px;height:640px;overflow:hidden;font-family:-apple-system,"SF Pro Display","PingFang SC",sans-serif;-webkit-font-smoothing:antialiased}
+.bg{position:absolute;inset:0;background:
+ radial-gradient(900px 600px at 85% 20%,#3fb6c9 0%,transparent 60%),
+ radial-gradient(700px 520px at 70% 110%,#6b5cf0 0%,transparent 60%),
+ radial-gradient(800px 700px at 0% 0%,#0f3a5c 0%,transparent 70%),
+ #0b1e33}
+.left{position:absolute;left:84px;top:0;bottom:0;width:520px;display:flex;flex-direction:column;justify-content:center;color:#fff}
+.left img{width:112px;height:112px;margin-left:-8px;filter:drop-shadow(0 12px 24px rgba(0,0,0,.35))}
+h1{font-size:76px;font-weight:700;letter-spacing:-1.5px;margin-top:18px}
+.tag{font-size:28px;font-weight:500;color:rgba(255,255,255,.88);margin-top:10px;line-height:1.35}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
+.chip{font-size:17px;font-weight:500;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);color:#fff}
+.chip b{font-weight:700}
+.meta{margin-top:28px;font-size:16px;color:rgba(255,255,255,.6)}
+.screen{position:absolute;right:-60px;top:70px;width:640px;height:500px;border-radius:26px;overflow:hidden;
+ background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22);box-shadow:0 30px 80px rgba(0,0,0,.45);backdrop-filter:blur(30px)}
+.search{margin:26px auto 0;width:220px;height:30px;border-radius:9px;background:rgba(255,255,255,.16);color:rgba(255,255,255,.7);font-size:14px;display:flex;align-items:center;padding-left:12px;gap:6px}
+.grid{display:grid;grid-template-columns:repeat(5,74px);gap:26px 34px;justify-content:center;margin-top:34px}
+.t{width:74px;height:74px;border-radius:18px;box-shadow:0 6px 14px rgba(0,0,0,.25)}
+.f{background:rgba(255,255,255,.22);padding:9px;display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.f i{border-radius:4px;display:block}
+.dots{position:absolute;bottom:22px;left:0;right:0;display:flex;justify-content:center;gap:9px}
+.dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.35)}
+.dots i.on{background:#fff}
+</style></head>
+<body>
+<div class="bg"></div>
+<div class="left">
+ <img src="../icons/E-玻璃轻.png" alt="">
+ <h1>Deckfold</h1>
+ <p class="tag" id="tag"></p>
+ <div class="chips" id="chips"></div>
+ <p class="meta" id="meta"></p>
+</div>
+<div class="screen">
+ <div class="search" id="search"></div>
+ <div class="grid" id="grid"></div>
+ <div class="dots"><i></i><i class="on"></i><i></i></div>
+</div>
+<script>
+const zh = location.hash === '#zh';
+const T = zh ? {
+  tag: '给怀念启动台的人。<br>全屏 App 启动器，回到熟悉的样子。',
+  chips: ['<b>⌥ Space</b> 打开', '文件夹', '拼音搜索', '四指捏合', '导入旧布局'],
+  meta: 'macOS 14+ · 开源 · GPL-3.0', search: '搜索'
+} : {
+  tag: 'For people who miss Launchpad.<br>A full-screen app launcher for macOS.',
+  chips: ['<b>⌥ Space</b> to open', 'Folders', 'Search', 'Four-finger pinch', 'Imports your old layout'],
+  meta: 'macOS 14+ · Open source · GPL-3.0', search: 'Search'
+};
+document.getElementById('tag').innerHTML = T.tag;
+document.getElementById('meta').textContent = T.meta;
+document.getElementById('search').textContent = T.search;
+document.getElementById('chips').innerHTML = T.chips.map(c => `<span class="chip">${c}</span>`).join('');
+const C = ['#ff5f57','#ff9f0a','#ffd60a','#30d158','#64d2ff','#0a84ff','#5e5ce6','#bf5af2','#ff375f','#66d4cf','#ac8e68','#8e8e93'];
+const g = document.getElementById('grid');
+for (let i = 0; i < 15; i++) {
+  const d = document.createElement('div');
+  if (i === 6) {
+    d.className = 't f';
+    for (let k = 0; k < 9; k++) { const s = document.createElement('i'); s.style.background = C[(k * 5) % C.length]; d.appendChild(s); }
+  } else {
+    d.className = 't';
+    const a = C[(i * 7) % C.length], b = C[(i * 7 + 3) % C.length];
+    d.style.background = `linear-gradient(145deg, ${a}, ${b})`;
+  }
+  g.appendChild(d);
+}
+</script>
+</body></html>
