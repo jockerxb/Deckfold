@@ -21,6 +21,12 @@ macOS 启动器，替代被 Tahoe 删掉的 Launchpad。GPL-3.0，macOS 14+，�
 - 自检：`swift run -c release DeckfoldCheck core|wallpaper|watcher|ui|pinch|guide|settings|hotkey|l10n|services`；`live` 用真实数据只读核对
 - 图标：`python3 design/icons/make_icon_E.py design/icons`，选用 `E-玻璃轻.png`
 
+## 版本号
+- 规则见全局约定：新功能升第二位（0.2 → 0.3），只修 bug 加第三位（0.3.1），签名公证且 Intel 真机测过后升 1.0
+- `VERSION` 写在 `make-app.sh`，只在发 Release 时改；构建号自动取提交总数，不用管
+- 发版时打 tag `v<VERSION>`，和 `VERSION` 一致。「检查更新」按数字逐段比较 tag，`0.10` 比 `0.9` 新
+- 发 Release 要用户同意
+
 ## 数据
 - `~/Library/Application Support/Deckfold/`：`layout.json`、`config.json`（快捷键）、`backups/`
 - `backup/` 是旧 Launchpad 数据库的备份，只读，不要删，不要进 git
