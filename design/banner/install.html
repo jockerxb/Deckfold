@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:rgba(0,0,0,.001);overflow:hidden}body{border-radius:28px;overflow:hidden;width:1280px;height:820px;background:#f5f5f7;font-family:-apple-system,"PingFang SC",sans-serif;-webkit-font-smoothing:antialiased;color:#1d1d1f;padding:36px 40px}
+h1{font-size:30px;font-weight:700;letter-spacing:-.3px}
+.sub{font-size:16px;color:#6e6e73;margin-top:6px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:26px}
+.card{background:#fff;border-radius:18px;padding:18px 20px 20px;box-shadow:0 1px 3px rgba(0,0,0,.06);height:322px;display:flex;flex-direction:column}
+.hd{display:flex;align-items:center;gap:10px}
+.n{width:28px;height:28px;border-radius:50%;background:#0a84ff;color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;flex:none}
+.t{font-size:18px;font-weight:600}
+.d{font-size:13.5px;color:#6e6e73;margin:6px 0 0 38px;line-height:1.45;min-height:38px}
+.stage{flex:1;margin-top:12px;border-radius:12px;background:#f2f2f4;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.ico{width:64px;height:64px}
+.lbl{font-size:12px;color:#1d1d1f;margin-top:4px;text-align:center}
+.zip{width:52px;height:64px;border-radius:6px;background:#e3e3e8;border:1px solid #d0d0d6;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;font-size:11px;font-weight:600;color:#6e6e73;position:relative}
+.zip:before{content:"";position:absolute;top:0;left:22px;width:8px;height:30px;background:repeating-linear-gradient(#9a9aa2 0 4px,transparent 4px 8px)}
+.arrow{font-size:28px;color:#0a84ff;margin:0 18px}
+.win{width:300px;height:150px;background:#fff;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.12);overflow:hidden;display:flex}
+.side{width:96px;background:#ececef;padding:26px 8px 0;font-size:12px}
+.side div{padding:4px 8px;border-radius:5px;color:#3a3a3c}
+.side .on{background:#d6d6db;font-weight:600}
+.main{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;flex-direction:column}
+.dots{position:absolute;top:8px;left:10px;display:flex;gap:5px}
+.dots i{width:9px;height:9px;border-radius:50%;background:#ff5f57}.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}
+.ring{outline:3px solid #ff3b30;outline-offset:3px;border-radius:8px}
+.alert{width:250px;background:#fff;border-radius:14px;box-shadow:0 6px 22px rgba(0,0,0,.16);padding:10px 16px 10px;text-align:center}
+.alert img{width:30px;height:30px}
+.alert p{font-size:12.5px;font-weight:600;margin-top:6px;line-height:1.35}
+.alert small{display:block;font-size:10.5px;color:#6e6e73;margin-top:4px;line-height:1.35}
+.btn{display:block;margin-top:8px;border-radius:7px;padding:5px 0;font-size:12px;background:#e8e8ed}
+.btn.pri{background:#0a84ff;color:#fff}
+.set{width:320px;background:#fff;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.12);padding:12px 14px;font-size:12px}
+.set h4{font-size:14px;margin-bottom:8px}
+.row{display:flex;align-items:center;justify-content:space-between;background:#f5f5f7;border-radius:8px;padding:9px 10px;gap:8px;color:#3a3a3c;line-height:1.35}
+.sbtn{flex:none;background:#e8e8ed;border-radius:6px;padding:4px 10px;font-size:12px;color:#1d1d1f}
+.pw{width:250px;background:#fff;border-radius:14px;box-shadow:0 6px 22px rgba(0,0,0,.16);padding:16px;text-align:center;font-size:12px}
+.field{margin-top:8px;background:#f2f2f4;border-radius:6px;padding:6px 8px;text-align:left;color:#8e8e93}
+.welcome{width:250px;background:#fff;border-radius:14px;box-shadow:0 6px 22px rgba(0,0,0,.16);padding:14px;text-align:center}
+.welcome img{width:40px;height:40px}
+.welcome b{display:block;font-size:13px;margin:4px 0 8px}
+.wl{display:flex;justify-content:space-between;font-size:11px;padding:5px 2px;border-top:1px solid #eee;color:#3a3a3c}
+.sw{width:24px;height:14px;border-radius:7px;background:#34c759;position:relative}.sw:after{content:"";position:absolute;right:2px;top:2px;width:10px;height:10px;border-radius:50%;background:#fff}
+.tip{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:11.5px;color:#8e8e93}
+</style></head>
+<body>
+<h1 id="h"></h1><p class="sub" id="s"></p>
+<div class="grid">
+
+<div class="card"><div class="hd"><span class="n">1</span><span class="t" data-k="t1"></span></div><p class="d" data-k="d1"></p>
+<div class="stage"><div style="text-align:center"><div class="zip">ZIP</div><div class="lbl">Deckfold.zip</div></div><span class="arrow">→</span><div style="text-align:center"><img class="ico" src="icon.png"><div class="lbl">Deckfold.app</div></div></div></div>
+
+<div class="card"><div class="hd"><span class="n">2</span><span class="t" data-k="t2"></span></div><p class="d" data-k="d2"></p>
+<div class="stage"><div class="win" style="position:relative"><div class="dots"><i></i><i></i><i></i></div><div class="side"><div data-k="dl"></div><div class="on" data-k="ap"></div><div data-k="dk"></div></div><div class="main"><img class="ico ring" src="icon.png"><div class="lbl" style="margin:0">Deckfold</div></div></div></div></div>
+
+<div class="card"><div class="hd"><span class="n">3</span><span class="t" data-k="t3"></span></div><p class="d" data-k="d3"></p>
+<div class="stage" id="st3"><div class="alert"><img src="icon.png"><p data-k="a1"></p><small data-k="a2"></small><span class="btn pri ring" data-k="done"></span><span class="btn" data-k="trash"></span></div></div></div>
+
+<div class="card"><div class="hd"><span class="n">4</span><span class="t" data-k="t4"></span></div><p class="d" data-k="d4"></p>
+<div class="stage" id="st4"><div class="set"><h4 data-k="sec"></h4><div class="row"><span data-k="blocked"></span><span class="sbtn ring" data-k="anyway"></span></div></div></div></div>
+
+<div class="card"><div class="hd"><span class="n">5</span><span class="t" data-k="t5"></span></div><p class="d" data-k="d5"></p>
+<div class="stage"><div class="pw"><b data-k="pwt"></b><div class="field" data-k="pwf"></div><span class="btn pri ring" data-k="anyway"></span></div></div></div>
+
+<div class="card"><div class="hd"><span class="n" style="background:#34c759">✓</span><span class="t" data-k="t6"></span></div><p class="d" data-k="d6"></p>
+<div class="stage"><div class="welcome"><img src="icon.png"><b data-k="wt"></b><div class="wl"><span>⌥Space</span><span style="color:#0a84ff" data-k="chg"></span></div><div class="wl"><span data-k="login"></span><span class="sw"></span></div><div class="wl"><span data-k="pinch"></span><span class="sw"></span></div></div></div></div>
+
+</div>
+<script>
+const zh = location.hash === '#zh';
+const T = zh ? {
+ h:'安装 Deckfold', s:'只需第一次。Deckfold 还没有经过 Apple 公证，所以要手动允许一次。',
+ t1:'下载并解压', d1:'下载 Deckfold.zip，双击解压。',
+ t2:'拖进“应用程序”', d2:'别在“下载”里直接打开，否则启动器里没有它。',
+ dl:'下载', ap:'应用程序', dk:'桌面',
+ t3:'打开，点“完成”', d3:'系统提示无法验证。点“完成”，不要移到废纸篓。',
+ a1:'未打开“Deckfold”', a2:'Apple 无法验证“Deckfold”是否包含可能危害 Mac 的恶意软件。', done:'完成', trash:'移到废纸篓',
+ t4:'去“隐私与安全性”', d4:'系统设置 → 隐私与安全性，往下拉到“安全性”。',
+ sec:'安全性', blocked:'已阻止“Deckfold”以保护你的 Mac。', anyway:'仍要打开',
+ t5:'输入密码确认', d5:'输入开机密码，再点一次“仍要打开”。',
+ pwt:'“系统设置”正在尝试更改安全设置', pwf:'密码',
+ t6:'完成', d6:'出现欢迎页。建议打开“登录时打开”。',
+ wt:'欢迎使用 Deckfold', chg:'更改…', login:'登录时打开', pinch:'四指捏合打开'
+} : {
+ h:'Install Deckfold', s:'First time only. Deckfold isn’t notarized by Apple yet, so you allow it once.',
+ t1:'Download and unzip', d1:'Download Deckfold.zip and double-click it.',
+ t2:'Drag to Applications', d2:'Don’t open it from Downloads, or it won’t show up in the launcher.',
+ dl:'Downloads', ap:'Applications', dk:'Desktop',
+ t3:'Open it, click Done', d3:'macOS can’t verify it. Click Done, not Move to Trash.',
+ a1:'“Deckfold” Not Opened', a2:'Apple could not verify “Deckfold” is free of malware that may harm your Mac.', done:'Done', trash:'Move to Trash',
+ t4:'Privacy & Security', d4:'System Settings > Privacy & Security, scroll down to Security.',
+ sec:'Security', blocked:'“Deckfold” was blocked to protect your Mac.', anyway:'Open Anyway',
+ t5:'Confirm with password', d5:'Enter your login password, then click Open Anyway again.',
+ pwt:'System Settings is trying to modify security settings', pwf:'Password',
+ t6:'Done', d6:'The welcome screen appears. Turning on Open at Login is recommended.',
+ wt:'Welcome to Deckfold', chg:'Change…', login:'Open at Login', pinch:'Four-finger pinch'
+};
+document.getElementById('h').textContent = T.h;
+document.getElementById('s').textContent = T.s;
+document.querySelectorAll('[data-k]').forEach(e => e.textContent = T[e.dataset.k]);
+if (zh) {
+  document.getElementById('st3').innerHTML = '<div style="position:relative;height:192px"><img src="blocked-dialog.zh-CN.png" style="height:192px;display:block;filter:drop-shadow(0 6px 14px rgba(0,0,0,.14))"><span style="position:absolute;left:10.3%;top:76.1%;width:39.2%;height:12.7%;border:3px solid #ff3b30;border-radius:999px"></span></div>';
+  document.getElementById('st4').innerHTML = '<img src="blocked-settings.zh-CN.png" style="width:350px;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.12)">';
+}
+</script>
+</body></html>

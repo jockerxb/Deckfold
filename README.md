@@ -3,7 +3,7 @@
 <p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
 
 <p align="center">
-  <a href="https://github.com/jockerxb/Deckfold/releases/latest/download/Deckfold.zip"><img src="https://img.shields.io/badge/Download%20for%20macOS-0A84FF?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS" height="44"></a>
+  <a href="https://github.com/jockerxb/Deckfold/releases/latest/download/Deckfold.zip"><img src="design/banner/download.png" alt="Download for macOS" width="320"></a>
 </p>
 <p align="center">
   <a href="https://github.com/jockerxb/Deckfold/releases/latest"><img src="https://img.shields.io/github/v/release/jockerxb/Deckfold?label=version" alt="version"></a>
@@ -48,6 +48,8 @@ macOS 14 or later, Apple silicon or Intel.
 **Only tested on macOS 27 with Apple silicon.** Other versions and Intel Macs build fine but have not been tested. Reports are welcome.
 
 ## Install
+
+<p align="center"><img src="design/banner/install.png" alt="How to install" width="100%"></p>
 
 1. **[Download Deckfold.zip](https://github.com/jockerxb/Deckfold/releases/latest/download/Deckfold.zip)** and double-click it to unzip.
 2. **Drag `Deckfold.app` into the `Applications` folder.** Don't open it from Downloads: macOS would run it from a temporary location, and it won't show up in the launcher.

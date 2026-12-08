@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html{background:rgba(0,0,0,.001);overflow:hidden}
+body{width:420px;height:84px;font-family:-apple-system,"PingFang SC",sans-serif;-webkit-font-smoothing:antialiased}
+a{display:flex;align-items:center;justify-content:center;gap:14px;width:420px;height:84px;border-radius:42px;background:#0a84ff;color:#fff;text-decoration:none}
+.logo{font-size:34px;line-height:1;margin-top:-4px}
+.t{font-size:27px;font-weight:600;letter-spacing:.2px}
+.s{font-size:14px;opacity:.8;margin-top:2px}
+</style></head><body>
+<a><span style="text-align:center"><div class="t" id="t"></div><div class="s" id="s"></div></span></a>
+<script>
+const zh = location.hash === '#zh';
+document.getElementById('t').textContent = zh ? '下载 macOS 版' : 'Download for macOS';
+document.getElementById('s').textContent = zh ? '免费 · Apple 芯片和 Intel' : 'Free · Apple silicon and Intel';
+</script></body></html>

@@ -3,7 +3,7 @@
 <p align="center"><a href="README.md">English</a> · <b>简体中文</b></p>
 
 <p align="center">
-  <a href="https://github.com/jockerxb/Deckfold/releases/latest/download/Deckfold.zip"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD%20macOS%20%E7%89%88-0A84FF?style=for-the-badge&logo=apple&logoColor=white" alt="下载 macOS 版" height="44"></a>
+  <a href="https://github.com/jockerxb/Deckfold/releases/latest/download/Deckfold.zip"><img src="design/banner/download.zh-CN.png" alt="下载 macOS 版" width="320"></a>
 </p>
 <p align="center">
   <a href="https://github.com/jockerxb/Deckfold/releases/latest"><img src="https://img.shields.io/github/v/release/jockerxb/Deckfold?label=version" alt="version"></a>
@@ -48,6 +48,8 @@ macOS 14 或更高，Apple 芯片或 Intel。
 **只在 macOS 27、Apple 芯片上测试过。** 其他版本和 Intel 能编译，但没有测试过，欢迎反馈。
 
 ## 安装
+
+<p align="center"><img src="design/banner/install.zh-CN.png" alt="安装步骤" width="100%"></p>
 
 1. **[下载 Deckfold.zip](https://github.com/jockerxb/Deckfold/releases/latest/download/Deckfold.zip)**，双击解压
 2. **把 `Deckfold.app` 拖进“应用程序”文件夹。** 不要在“下载”里直接打开：系统会把它放到临时位置运行，启动器里也看不到它自己
