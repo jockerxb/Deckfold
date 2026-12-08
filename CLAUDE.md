@@ -18,7 +18,7 @@ macOS 启动器，替代被 Tahoe 删掉的 Launchpad。GPL-3.0，macOS 14+，�
 
 ## 命令
 - 打包：`./make-app.sh` → `dist/Deckfold.app`。「应用程序」里的那份要另外复制
-- 自检：`swift run -c release DeckfoldCheck core|wallpaper|watcher|ui|pinch|guide|hotkey|l10n`；`live` 用真实数据只读核对
+- 自检：`swift run -c release DeckfoldCheck core|wallpaper|watcher|ui|pinch|guide|hotkey|l10n|services`；`live` 用真实数据只读核对
 - 图标：`python3 design/icons/make_icon_E.py design/icons`，选用 `E-玻璃轻.png`
 
 ## 数据
@@ -39,6 +39,7 @@ macOS 启动器，替代被 Tahoe 删掉的 Launchpad。GPL-3.0，macOS 14+，�
 - 捏合界线按实测定：捏 75%、张 135%。四指上下滑最大到 127%，张开的界线不能再低
 - 界面文字一律走 `L("中文")`，英文在 `Resources/en.lproj`，漏了 `l10n` 自检会报
 - 切换语言写本 App 的 `AppleLanguages` 再重启（`Language`），不要做成不重启的：App 名称跟进程语言走
+- 移到废纸篓：`NSWorkspace.recycle` 对属于管理员的 App **不会弹密码**，直接失败；失败后交给访达（osascript），需要「自动化」授权
 - 弹窗（`NSAlert.runModal`）期间的对象要有强引用；`NSApp.hide` 是异步的，别在它后面紧接着 `show()`
 - 测焦点、弹窗会抢用户的屏幕，先看前台是不是在开会
 - 测焦点前先确认屏幕没锁：锁屏时前台是 `loginwindow`，结果无效

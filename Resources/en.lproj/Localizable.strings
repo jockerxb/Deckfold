@@ -92,3 +92,6 @@
 "将“%@”移到废纸篓？" = "Move “%@” to the Trash?";
 "它会留在废纸篓里，清空废纸篓前都可以放回原处。放回后会回到原来的位置。" = "It stays in the Trash until you empty it, so you can put it back. It returns to the same place in Deckfold.";
 "没能移到废纸篓" = "Could Not Move to the Trash";
+"这个 App 装有后台服务，移到废纸篓不会移除它们。建议用它自带的卸载程序。" = "This app installed background services. Moving it to the Trash does not remove them. Use the app’s own uninstaller if it has one.";
+"需要你手动移到废纸篓" = "Move It to the Trash Yourself";
+"“%@”属于管理员，Deckfold 需要通过访达来移动它，但没有获得控制访达的许可。可以在访达里把它拖到废纸篓；也可以到“系统设置 → 隐私与安全性 → 自动化”里允许 Deckfold 控制访达。" = "“%@” belongs to an administrator, so Deckfold moves it through Finder, but Deckfold is not allowed to control Finder. Drag it to the Trash in Finder, or allow Deckfold to control Finder in System Settings > Privacy & Security > Automation.";

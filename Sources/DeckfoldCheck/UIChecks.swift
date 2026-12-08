@@ -192,6 +192,10 @@ func uiChecks() {
     let me = InstalledApp(path: "/Applications/Deckfold.app", bundleID: Bundle.main.bundleIdentifier, name: "me")
     check(!Trash.canTrash(sys) && Trash.canTrash(user) && (Bundle.main.bundleIdentifier == nil || !Trash.canTrash(me)), "系统 App、自己不能移")
     check(!Trash.canTrash(InstalledApp(path: "/Applications/Safari.app", bundleID: "com.apple.Safari", name: "Safari")), "Safari 也是系统的（实际在 /System 下）")
+    check(Trash.outcome(status: 0, stderr: "", gone: false) == .moved && Trash.outcome(status: 1, stderr: "x", gone: true) == .moved, "成功")
+    check(Trash.outcome(status: 1, stderr: "execution error: 用户已取消。 (-128)\n", gone: false) == .cancelled, "密码框取消")
+    check(Trash.outcome(status: 1, stderr: "execution error: Not authorized to send Apple events to Finder. (-1743)\n", gone: false) == .notAllowed, "没授权")
+    check(Trash.outcome(status: 1, stderr: "0:5: execution error: Finder got an error: 出错了。 (-10000)\n", gone: false) == .failed("Finder got an error: 出错了。 (-10000)"), "其他错误原样转述")
     check(Trash.isRunning(InstalledApp(path: "/System/Library/CoreServices/Finder.app", bundleID: nil, name: "访达")) && !Trash.isRunning(user), "识别正在运行")
     check(titles(v.center(of: folder()!.id)!) == ["打开", "重命名"], "文件夹菜单")
     // 空白处菜单

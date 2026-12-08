@@ -200,13 +200,23 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
             alert(L("“%@”正在运行", app.name), L("请先退出它，再移到废纸篓。"))
             return
         }
-        let go = alert(L("将“%@”移到废纸篓？", app.name), L("它会留在废纸篓里，清空废纸篓前都可以放回原处。放回后会回到原来的位置。"),
-                       buttons: [L("取消"), L("移到废纸篓")], destructive: 1, backToLauncher: true)
+        var text = L("它会留在废纸篓里，清空废纸篓前都可以放回原处。放回后会回到原来的位置。")
+        if !BackgroundServices.find(appPath: app.path, bundleID: app.bundleID).isEmpty {
+            text += "\n\n" + L("这个 App 装有后台服务，移到废纸篓不会移除它们。建议用它自带的卸载程序。")
+        }
+        let go = alert(L("将“%@”移到废纸篓？", app.name), text, buttons: [L("取消"), L("移到废纸篓")], destructive: 1)
         guard go == 1 else { return }
         Trash.move(app) { [weak self] r in
+            guard let self else { return }
             switch r {
-            case .success: self?.rescan() // 文件监听也会触发，这里让图标立刻消失
-            case .failure(let e): self?.alert(L("没能移到废纸篓"), e.localizedDescription)
+            case .moved: rescan() // 文件监听也会触发，这里让图标立刻消失
+            case .cancelled: break
+            case .notAllowed:
+                let open = alert(L("需要你手动移到废纸篓"),
+                                 L("“%@”属于管理员，Deckfold 需要通过访达来移动它，但没有获得控制访达的许可。可以在访达里把它拖到废纸篓；也可以到“系统设置 → 隐私与安全性 → 自动化”里允许 Deckfold 控制访达。", app.name),
+                                 buttons: [L("在访达中显示"), L("取消")])
+                if open == 0 { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: app.path)]) }
+            case .failed(let why): alert(L("没能移到废纸篓"), why)
             }
         }
     }

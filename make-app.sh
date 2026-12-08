@@ -43,6 +43,7 @@ cat > "$APP/Contents/Info.plist" <<P
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>
+<key>NSAppleEventsUsageDescription</key><string>Deckfold uses Finder to move apps that belong to an administrator to the Trash.</string>
 <key>NSHumanReadableCopyright</key><string>GPL-3.0</string>
 </dict></plist>
 P

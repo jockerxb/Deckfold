@@ -80,7 +80,7 @@ Everything stays in `~/Library/Application Support/Deckfold/`:
 - `backups/` – automatic backups
 - `config.json` – the shortcut, if you changed it
 
-Removing an app from the Home Screen only hides it. **Move to Trash** moves the app to the Trash, the same as Finder; it is only deleted when you empty the Trash. System apps cannot be moved.
+Removing an app from the Home Screen only hides it. **Move to Trash** moves the app to the Trash, the same as Finder; it is only deleted when you empty the Trash. System apps cannot be moved. Apps that belong to an administrator are moved through Finder, which asks for your password; macOS asks once whether Deckfold may control Finder. Background services an app installed are not removed.
 
 ## Known limitations
 
