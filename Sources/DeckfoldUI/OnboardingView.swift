@@ -2,7 +2,7 @@ import AppKit
 import DeckfoldCore
 
 /// 第一次打开时的欢迎页，盖在启动器上：一页设好快捷键、登录时打开、四指捏合。
-public final class OnboardingView: NSView {
+public final class OnboardingView: NSView, LauncherOverlay {
     public struct Actions {
         public var hotKey: () -> (label: String, usable: Bool) = { ("", true) }
         public var changeHotKey = {}, openTrackpadSettings = {}, done = {}
@@ -16,16 +16,16 @@ public final class OnboardingView: NSView {
     private final class Glass: NSVisualEffectView { override var isFlipped: Bool { true } }
 
     private let actions: Actions
-    private let card = Glass(), list = Flipped()
+    private let card = Glass(), list = Flipped(), tint = CardTint()
     private let icon = NSImageView()
     private let title = NSTextField(labelWithString: L("欢迎使用 Deckfold"))
     private let keyLabel = NSTextField(labelWithString: "")
     private let keyNote = NSTextField(labelWithString: "")
-    private let loginNote = NSTextField(labelWithString: L("开机后快捷键直接可用。"))
+    private let loginNote = NSTextField(labelWithString: L("开机后快捷键直接可用"))
     private let change = OnboardingView.link(L("更改…"))
     private let loginSwitch = NSSwitch()
     private let pinchSwitch = NSSwitch()
-    private let pinchNote = NSTextField(labelWithString: L("需关掉系统手势“App”。"))
+    private let pinchNote = NSTextField(labelWithString: L("需关掉系统手势“App”"))
     private let settings = OnboardingView.link(L("触控板设置"))
     private let start = NSButton(title: L("开始使用"), target: nil, action: nil)
     private var rows: [NSView] = []
@@ -49,6 +49,7 @@ public final class OnboardingView: NSView {
         card.wantsLayer = true
         card.layer!.cornerRadius = 22
         card.layer!.masksToBounds = true
+        card.addSubview(tint)
         list.wantsLayer = true
         list.layer!.cornerRadius = 12
         list.layer!.borderWidth = 1
@@ -73,7 +74,7 @@ public final class OnboardingView: NSView {
         login.addSubview(loginSwitch)
         rows = [key, login]
         if a.pinch() != nil {
-            let p = row("hand.pinch", L("四指捏合打开"), note: pinchNote)
+            let p = row("hand.pinch", L("四指捏合时打开"), note: pinchNote)
             for v in [pinchSwitch, settings] as [NSView] { p.addSubview(v) }
             rows.append(p)
         }
@@ -132,6 +133,7 @@ public final class OnboardingView: NSView {
         keyLabel.setFrameOrigin(NSPoint(x: change.frame.minX - 10 - keyLabel.frame.width, y: (rowH - keyLabel.frame.height) / 2))
         // 动态颜色要按卡片的外观取值
         card.effectiveAppearance.performAsCurrentDrawingAppearance {
+            tint.paint()
             list.layer!.backgroundColor = NSColor.labelColor.withAlphaComponent(0.04).cgColor
             list.layer!.borderColor = NSColor.labelColor.withAlphaComponent(0.1).cgColor
             for l in separators { l.backgroundColor = NSColor.labelColor.withAlphaComponent(0.1).cgColor }
@@ -161,7 +163,7 @@ public final class OnboardingView: NSView {
     public func refresh() {
         let k = actions.hotKey()
         keyLabel.stringValue = k.label
-        keyNote.stringValue = k.usable ? L("再按一次关闭，打开后直接打字搜索。") : L("这个组合被占用了，请换一个。")
+        keyNote.stringValue = k.usable ? L("再按一次关闭，打开后直接打字搜索") : L("这个组合被占用了，请换一个")
         keyNote.textColor = k.usable ? .secondaryLabelColor : .systemRed
         loginSwitch.state = actions.loginItem() ? .on : .off
         pinchSwitch.state = actions.pinch() == true ? .on : .off
@@ -175,7 +177,7 @@ public final class OnboardingView: NSView {
     @objc private func loginToggled() { actions.setLoginItem(loginSwitch.state == .on); refresh() }
     @objc private func pinchToggled() { actions.setPinch(pinchSwitch.state == .on); refresh() }
     /// 只有按钮和开关自己接收点击，其余归启动器（并被忽略）。
-    func control(at p: NSPoint) -> NSView? {
+    public func control(at p: NSPoint) -> NSView? {
         let hit = card.hitTest(convert(p, from: superview))
         return hit is NSButton || hit is NSSwitch ? hit : nil
     }

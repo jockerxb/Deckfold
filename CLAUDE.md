@@ -18,7 +18,7 @@ macOS 启动器，替代被 Tahoe 删掉的 Launchpad。GPL-3.0，macOS 14+，�
 
 ## 命令
 - 打包：`./make-app.sh` → `dist/Deckfold.app`。「应用程序」里的那份要另外复制
-- 自检：`swift run -c release DeckfoldCheck core|wallpaper|watcher|ui|pinch|guide|hotkey|l10n|services`；`live` 用真实数据只读核对
+- 自检：`swift run -c release DeckfoldCheck core|wallpaper|watcher|ui|pinch|guide|settings|hotkey|l10n|services`；`live` 用真实数据只读核对
 - 图标：`python3 design/icons/make_icon_E.py design/icons`，选用 `E-玻璃轻.png`
 
 ## 数据
@@ -34,7 +34,9 @@ macOS 启动器，替代被 Tahoe 删掉的 Launchpad。GPL-3.0，macOS 14+，�
 - 航拍动态壁纸时，系统 API 只返回占位图，要读壁纸配置
 - 嵌套函数捕获局部 `var` 计数，Swift 5.10 会误判恒为 0，release 下出错。留意 `will never be executed` 警告
 - 后台型（`LSUIElement` + `.accessory`）：不进 ⌘Tab，没有小圆点。主菜单故意不放 ⌘Q、⌘H
-- 功能入口在启动器右上角「⋯」，和菜单栏图标（默认关闭，`showMenuBarIcon`，左右键都弹菜单）共用 `MainMenu`
+- 功能入口在启动器右上角「⋯」，和菜单栏图标（默认关闭，`showMenuBarIcon`，左右键都弹菜单）共用 `MainMenu`。不常用的（快捷键、语言、菜单栏图标、检查更新）在「设置…」卡片（`SettingsView`）里；欢迎页和设置都是 `LauncherOverlay`
+- 联网只有「检查更新」一处，用户点了才访问 GitHub API，不要加后台自动检查
+- 触发角（`HotCorner`、`HotCornerMonitor`）默认关闭，在设置里选。用全局 mouseMoved 监听，不需要辅助功能授权；和系统触发角同一个角时只提示，不改系统设置
 - 四指捏合用私有框架 MultitouchSupport（`Trackpad`），默认关闭（`pinchToOpen`）。只能旁听，拦不住系统手势；唤醒和插拔后必须重连
 - 捏合界线按实测定：捏 75%、张 135%。四指上下滑最大到 127%，张开的界线不能再低
 - 界面文字一律走 `L("中文")`，英文在 `Resources/en.lproj`，漏了 `l10n` 自检会报

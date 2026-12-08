@@ -60,6 +60,11 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         updateStatusItem()
         Trackpad.shared.onGesture = { [weak self] in self?.handle($0) }
         Trackpad.shared.setEnabled(pinchOn)
+        corners.onTrigger = { [weak self] in
+            guard let self, NSApp.modalWindow == nil, !view.isDragging else { return }
+            toggle()
+        }
+        corners.set(HotCorner.saved)
         let guided = UserDefaults.standard.bool(forKey: Self.guideKey)
         if hotKey.state == .failed, guided { // 还没引导过的，引导里会提示
             startupNote = true
@@ -123,6 +128,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
     @objc private func hide() {
         guard shown else { return }
         shown = false
+        view.closeMenus()
         view.animate(showing: false) { [weak self] in
             guard let self, !shown else { return } // 淡出途中又被呼出
             view.prepareToShow()
@@ -190,19 +196,35 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         }
         a.togglePinch = { [weak self] in self?.togglePinch() }
         a.toggleLogin = { [weak self] in DispatchQueue.main.async { self?.setLoginItem(!LoginItem.isOn) } }
-        a.toggleIcon = { [weak self] in
-            UserDefaults.standard.set(self?.status == nil, forKey: Self.menuBarKey)
+        a.openSettings = { [weak self] in DispatchQueue.main.async { self?.openSettings() } } // 等菜单收起
+        a.quit = { NSApp.terminate(nil) }
+        return MainMenu.build(hasRemoved: !model.hiddenApps.isEmpty, pinch: Trackpad.shared.isAvailable ? pinchOn : nil,
+                              login: LoginItem.isOn, a)
+    }
+
+    private func openSettings() {
+        var a = SettingsView.Actions()
+        a.hotKey = { [weak self] in self?.hotKey.config.label ?? "" }
+        a.changeHotKey = { [weak self] in DispatchQueue.main.async { self?.changeShortcut() } }
+        a.language = { Language.current() }
+        a.setLanguage = { l in
+            l.save()
+            DispatchQueue.main.async { Language.relaunch() }
+        }
+        a.iconShown = { [weak self] in self?.status != nil }
+        a.setIconShown = { [weak self] on in
+            UserDefaults.standard.set(on, forKey: Self.menuBarKey)
             self?.updateStatusItem()
         }
-        a.changeShortcut = { [weak self] in DispatchQueue.main.async { self?.changeShortcut() } } // 等菜单收起再弹
-        a.quit = { NSApp.terminate(nil) }
-        a.setLanguage = { l in
-            guard l != Language.current() else { return }
-            l.save()
-            DispatchQueue.main.async { Language.relaunch() } // 等菜单收起
-        }
-        return MainMenu.build(hasRemoved: !model.hiddenApps.isEmpty, pinch: Trackpad.shared.isAvailable ? pinchOn : nil,
-                              login: LoginItem.isOn, iconShown: status != nil, language: Language.current(), a)
+        a.hotCorner = { HotCorner.saved }
+        a.setHotCorner = { [weak self] c in c.save(); self?.corners.set(c) }
+        a.version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        a.checkUpdate = { done in UpdateCheck.run(current: a.version, done: done) }
+        a.openPage = { [weak self] url in self?.hide(); NSWorkspace.shared.open(url) }
+        a.openGitHub = { [weak self] in self?.hide(); NSWorkspace.shared.open(URL(string: "https://github.com/jockerxb/Deckfold")!) }
+        a.done = { [weak self] in self?.view.endOverlay() }
+        show()
+        view.startOverlay(SettingsView(a))
     }
 
     private func trash(_ app: InstalledApp) {
@@ -245,8 +267,8 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         }
         hotKey.register() // 取消时恢复原来的
         if let failure { alert(L("快捷键没有保存"), failure) }
-        // 从引导里来的接着引导，不能先 hide：它是异步的，会把刚显示的面板又收走
-        if let g = view.onboarding { g.refresh(); show() } else { NSApp.hide(nil) }
+        // 从引导、设置里来的回到原处，不能先 hide：它是异步的，会把刚显示的面板又收走
+        if let g = view.overlay { g.refresh(); show() } else { NSApp.hide(nil) }
     }
 
     private static let guideKey = "guideDone"
@@ -275,7 +297,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
 
     /// 登录时打开。被用户在系统设置里关掉过的，要去系统设置里打开。
     private func setLoginItem(_ on: Bool) {
-        let back = view.onboarding != nil // 从引导里来的，关掉弹窗回到引导
+        let back = view.overlay != nil // 从引导、设置里来的，关掉弹窗回到原处
         if let err = LoginItem.set(on) {
             alert(L("没能更改“登录时打开”"), err, backToLauncher: back)
         } else if on, LoginItem.needsApproval {
@@ -315,6 +337,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
     }
 
     private static let menuBarKey = "showMenuBarIcon" // 默认 false
+    private let corners = HotCornerMonitor()
 
     private func updateStatusItem() {
         let on = UserDefaults.standard.bool(forKey: Self.menuBarKey)

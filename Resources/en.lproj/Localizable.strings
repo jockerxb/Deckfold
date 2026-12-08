@@ -1,8 +1,7 @@
 /* key 是中文原文 */
 "显示屏幕移除的APP" = "Show Removed Apps";
-"四指捏合打开" = "Open with Four-Finger Pinch";
+"四指捏合时打开" = "Open with Four-Finger Pinch";
 "菜单栏显示图标" = "Show Icon in Menu Bar";
-"更改快捷键…" = "Change Shortcut…";
 "退出" = "Quit";
 "更改快捷键" = "Change Shortcut";
 "按下新的组合键。要包含 ⌃、⌥、⌘ 中的一个，或使用功能键。" = "Press a new key combination. Include ⌃, ⌥ or ⌘, or use a function key.";
@@ -17,14 +16,14 @@
 "快捷键 %@ 注册失败，可以在“⋯”菜单里更改。" = "The shortcut %@ could not be registered. You can change it in the “⋯” menu.";
 "快捷键不可用" = "Shortcut Unavailable";
 "快捷键没有保存" = "The Shortcut Was Not Saved";
-"这个组合被占用了，请换一个。" = "Already in use. Choose another one.";
+"这个组合被占用了，请换一个" = "Already in use. Choose another one";
 "欢迎使用 Deckfold" = "Welcome to Deckfold";
 "打开快捷键" = "Shortcut to Open";
-"再按一次关闭，打开后直接打字搜索。" = "Press again to close. Type to search.";
+"再按一次关闭，打开后直接打字搜索" = "Press again to close. Type to search";
 "更改…" = "Change…";
 "登录时打开" = "Open at Login";
-"开机后快捷键直接可用。" = "The shortcut works right after login.";
-"需关掉系统手势“App”。" = "Turn off the system “Apps” gesture.";
+"开机后快捷键直接可用" = "The shortcut works right after login";
+"需关掉系统手势“App”" = "Turn off the system “Apps” gesture";
 "触控板设置" = "Trackpad Settings";
 "没能更改“登录时打开”" = "Couldn’t Change “Open at Login”";
 "还需要在系统设置里允许" = "Allow It in System Settings";
@@ -99,3 +98,27 @@
 "这个 App 装有后台服务，移到废纸篓不会移除它们。建议用它自带的卸载程序。" = "This app installed background services. Moving it to the Trash does not remove them. Use the app’s own uninstaller if it has one.";
 "需要你手动移到废纸篓" = "Move It to the Trash Yourself";
 "“%@”属于管理员，Deckfold 需要通过访达来移动它，但没有获得控制访达的许可。可以在访达里把它拖到废纸篓；也可以到“系统设置 → 隐私与安全性 → 自动化”里允许 Deckfold 控制访达。" = "“%@” belongs to an administrator, so Deckfold moves it through Finder, but Deckfold is not allowed to control Finder. Drag it to the Trash in Finder, or allow Deckfold to control Finder in System Settings > Privacy & Security > Automation.";
+
+"设置" = "Settings";
+"设置…" = "Settings…";
+"开发版" = "Development build";
+"当前版本 %@" = "Current version %@";
+"检查更新" = "Check for Updates";
+"GitHub 主页" = "GitHub Page";
+"完成" = "Done";
+"切换后会重新打开 Deckfold" = "Deckfold reopens after switching";
+"已是最新版本 %@" = "%@ is the latest version";
+"有新版本 %@" = "Version %@ is available";
+"前往下载" = "Download";
+"检查失败：%@" = "Couldn't check: %@";
+"正在检查…" = "Checking…";
+"没有读到版本信息" = "No version information found";
+"服务器返回 %d" = "Server returned %d";
+"触发角" = "Hot Corner";
+"关闭" = "Off";
+"左上角" = "Top Left";
+"右上角" = "Top Right";
+"左下角" = "Bottom Left";
+"右下角" = "Bottom Right";
+"鼠标移到屏幕角落时打开启动器" = "Move the pointer into a corner to open";
+"系统触发角也用了这个角" = "A system hot corner uses this corner too";

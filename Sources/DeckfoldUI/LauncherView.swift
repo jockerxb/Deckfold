@@ -37,7 +37,7 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
     /// 如果命中的是文件夹那层，拖出后它被隐藏，事件就丢了，图标会卡在半空。
     public override func hitTest(_ p: NSPoint) -> NSView? {
         guard let hit = super.hitTest(p) else { return nil }
-        if let o = onboarding { return o.control(at: convert(p, from: superview)) ?? self }
+        if let o = overlay { return o.control(at: convert(p, from: superview)) ?? self }
         return hit.isDescendant(of: searchField) || hit.isDescendant(of: folderTitle) ? hit : self
     }
     public override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -117,7 +117,7 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
     public override func layout() {
         super.layout()
         for v in [backdrop, wallpaper, shade, content, folderLayer] as [NSView] { v.frame = bounds }
-        onboarding?.frame = bounds
+        overlay?.frame = bounds
         let w = bounds.width, h = bounds.height
         searchBox.frame = NSRect(x: (w - 240) / 2, y: topInset + 14, width: 240, height: 28)
         more.frame = NSRect(x: w - 28 - 24, y: searchBox.frame.minY, width: 28, height: 28)
@@ -199,7 +199,7 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
         window?.makeFirstResponder(folderTitle)
         folderTitle.currentEditor()?.selectAll(nil)
     }
-    private func focusSearch() { window?.makeFirstResponder(onboarding == nil ? searchField : self) }
+    private func focusSearch() { window?.makeFirstResponder(overlay == nil ? searchField : self) }
 
     private func activate(_ t: Tile) {
         if t.isFolder { open(folder: t.id) }
@@ -296,22 +296,28 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
 
     // MARK: 首次引导
 
-    public private(set) var onboarding: OnboardingView?
+    /// 盖在启动器上的卡片（欢迎页、设置）。同一时间只有一个。
+    public private(set) var overlay: (NSView & LauncherOverlay)?
+    public var onboarding: OnboardingView? { overlay as? OnboardingView }
+    public var settings: SettingsView? { overlay as? SettingsView }
 
-    public func startOnboarding(_ o: OnboardingView) {
-        onboarding = o
+    public func startOverlay(_ o: NSView & LauncherOverlay) {
+        overlay?.removeFromSuperview()
+        overlay = o
         addSubview(o)
         needsLayout = true
         focusSearch()
     }
-    public func endOnboarding() {
-        onboarding?.removeFromSuperview()
-        onboarding = nil
+    public func endOverlay() {
+        overlay?.removeFromSuperview()
+        overlay = nil
         focusSearch()
     }
-    /// 引导期间焦点在本视图：回车、Esc 都结束引导，其他键忽略。
+    public func startOnboarding(_ o: OnboardingView) { startOverlay(o) }
+    public func endOnboarding() { endOverlay() }
+    /// 卡片打开期间焦点在本视图：回车、Esc 都关掉卡片，其他键忽略。
     public override func keyDown(with e: NSEvent) {
-        guard let o = onboarding else { super.keyDown(with: e); return }
+        guard let o = overlay else { super.keyDown(with: e); return }
         switch e.keyCode {
         case 36, 76, 53: o.finish()
         default: break
@@ -384,10 +390,10 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
         press = nil
     }
 
-    public override func scrollWheel(with e: NSEvent) { if drag == nil, onboarding == nil { active.handleScroll(e) } }
+    public override func scrollWheel(with e: NSEvent) { if drag == nil, overlay == nil { active.handleScroll(e) } }
 
     public override func mouseDown(with e: NSEvent) {
-        guard onboarding == nil else { return }
+        guard overlay == nil else { return }
         if e.modifierFlags.contains(.control) { rightMouseDown(with: e); return }
         let p = convert(e.locationInWindow, from: nil)
         if window?.firstResponder !== searchField.currentEditor() { focusSearch() }
@@ -403,7 +409,7 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
     }
 
     public override func mouseDragged(with e: NSEvent) {
-        guard onboarding == nil else { return }
+        guard overlay == nil else { return }
         let p = convert(e.locationInWindow, from: nil)
         defer { lastPoint = p }
         if drag != nil { updateDrag(p); return }
@@ -423,7 +429,7 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
     }
 
     public override func mouseUp(with e: NSEvent) {
-        guard onboarding == nil else { return }
+        guard overlay == nil else { return }
         let p = convert(e.locationInWindow, from: nil)
         let was = press
         press = nil
@@ -445,7 +451,8 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
     public override func rightMouseDown(with e: NSEvent) {
         clearPress()
         let p = convert(e.locationInWindow, from: nil)
-        guard drag == nil, onboarding == nil, let m = contextMenu(at: p) else { return }
+        guard drag == nil, overlay == nil, let m = contextMenu(at: p) else { return }
+        openMenu = m; defer { openMenu = nil }
         m.popUp(positioning: nil, at: p, in: self)
     }
 
@@ -475,10 +482,15 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
     /// 弹出菜单的方式，自检时替换（真正弹出会阻塞）
     public var presentMenu: ((NSMenu, NSPoint) -> Void)?
 
+    /// 正弹着的「⋯」或右键菜单。启动器收起时一起关掉，否则菜单会留在桌面上。
+    private weak var openMenu: NSMenu?
+    public func closeMenus() { openMenu?.cancelTrackingWithoutAnimation() }
+
     private func showMore() {
         guard let m = moreMenu?() else { return }
         let at = NSPoint(x: more.frame.maxX - m.size.width, y: more.frame.maxY + 6) // 右对齐，不超出屏幕
         if let presentMenu { presentMenu(m, at) } else {
+            openMenu = m; defer { openMenu = nil }
             m.popUp(positioning: nil, at: at, in: self)
             more.hover(false) // 菜单期间收不到鼠标移出
         }
@@ -792,4 +804,11 @@ public final class FolderTitleField: NSTextField {
         }
         return ok
     }
+}
+
+/// 盖在启动器上的卡片：只有自己的控件接收点击，回车和 Esc 关掉它。
+public protocol LauncherOverlay: AnyObject {
+    func control(at p: NSPoint) -> NSView?
+    func finish()
+    func refresh()
 }

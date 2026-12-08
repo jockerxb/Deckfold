@@ -201,45 +201,41 @@ func uiChecks() {
     check(titles(v.center(of: folder()!.id)!) == ["打开", "重命名"], "文件夹菜单")
     // 空白处菜单
     var pinchState: Bool?, loginState = false
-    var toggled = 0, shownAll: [UUID] = []
-    var quits = 0, changes = 0, language = Language.system
+    var shownAll: [UUID] = []
+    var quits = 0, settingsOpened = 0
     v.moreMenu = {
         var a = MainMenu.Actions()
         a.showAll = { shownAll = model.showAllHidden(); if shownAll.count == 1 { v.locate(shownAll[0]) } }
-        a.togglePinch = { pinchState!.toggle() }; a.toggleLogin = { loginState.toggle() }; a.toggleIcon = { toggled += 1 }
-        a.changeShortcut = { changes += 1 }; a.quit = { quits += 1 }; a.setLanguage = { language = $0 }
-        return MainMenu.build(hasRemoved: !model.hiddenApps.isEmpty, pinch: pinchState, login: loginState, iconShown: toggled % 2 == 1, language: language, a)
+        a.togglePinch = { pinchState!.toggle() }; a.toggleLogin = { loginState.toggle() }
+        a.openSettings = { settingsOpened += 1 }; a.quit = { quits += 1 }
+        return MainMenu.build(hasRemoved: !model.hiddenApps.isEmpty, pinch: pinchState, login: loginState, a)
     }
     func mTitles() -> [String] { v.moreMenu!()!.items.filter { !$0.isSeparatorItem }.map(\.title) }
     func mPick(_ t: String) { let m = v.moreMenu!()!; m.performActionForItem(at: m.indexOfItem(withTitle: t)); spin(0.4) }
     let empty = NSPoint(x: 20, y: 500)
     func mState(_ t: String) -> Bool { v.moreMenu!()!.item(withTitle: t)!.state == .on }
-    check(mTitles() == ["登录时打开", "菜单栏显示图标", "语言", "更改快捷键…", "退出"], "没有移除的 App 时的菜单 \(mTitles())")
-    check(!mState("菜单栏显示图标") && !mState("登录时打开"), "默认不勾选")
-    mPick("菜单栏显示图标"); check(toggled == 1 && mState("菜单栏显示图标"), "切换后勾选")
+    check(mTitles() == ["登录时打开", "设置…", "退出"], "没有移除的 App 时的菜单 \(mTitles())")
+    check(v.moreMenu!()!.items.map(\.isSeparatorItem) == [false, true, false, false], "一条分割线，设置和退出在一起")
+    check(!mState("登录时打开"), "默认不勾选")
     mPick("登录时打开"); check(loginState && mState("登录时打开"), "登录时打开开关")
     pinchState = false
-    check(mTitles() == ["四指捏合打开", "登录时打开", "菜单栏显示图标", "语言", "更改快捷键…", "退出"] && v.moreMenu!()!.items[0].state == .off, "接口可用才有捏合，默认不勾选")
-    mPick("四指捏合打开"); check(pinchState == true && v.moreMenu!()!.items[0].state == .on, "捏合开关")
+    check(mTitles() == ["四指捏合时打开", "登录时打开", "设置…", "退出"] && v.moreMenu!()!.items[0].state == .off, "接口可用才有捏合，默认不勾选")
+    mPick("四指捏合时打开"); check(pinchState == true && v.moreMenu!()!.items[0].state == .on, "捏合开关")
     pinchState = nil
-    func langs() -> [NSMenuItem] { v.moreMenu!()!.items.first { $0.title == "语言" }!.submenu!.items }
-    check(langs().map(\.title) == ["跟随系统", "简体中文", "English"] && langs().map { $0.state == .on } == [true, false, false], "语言子菜单，默认跟随系统")
-    let lm = v.moreMenu!()!; lm.items.first { $0.title == "语言" }!.submenu!.performActionForItem(at: 2)
-    check(language == .english && langs().map { $0.state == .on } == [false, false, true], "选语言后打勾")
     let dom = "local.deckfold.check." + UUID().uuidString, ud = UserDefaults(suiteName: dom)!
     for (l, n) in [(Language.system, 0), (.english, 1), (.chinese, 1), (.system, 0)] {
         l.save(ud); check(Language.current(ud, domain: dom) == l && ((ud.persistentDomain(forName: dom)?["AppleLanguages"] as? [String])?.count ?? 0) == n, "语言存取 \(l)")
     }
     ud.set(["zh-Hant-TW"], forKey: "AppleLanguages"); check(Language.current(ud, domain: dom) == .chinese, "系统设置里选的也认")
     ud.removePersistentDomain(forName: dom)
-    mPick("更改快捷键…"); mPick("退出"); check(changes == 1 && quits == 1, "更改快捷键、退出")
+    mPick("设置…"); mPick("退出"); check(settingsOpened == 1 && quits == 1, "设置、退出")
     // 右上角「⋯」
     var menus: [(NSMenu, NSPoint)] = []
     v.presentMenu = { menus.append(($0, $1)) }
     let mf = v.moreFrame!, mp = NSPoint(x: mf.midX, y: mf.midY)
     check(mf.maxX <= 1512 && mf.midY == 24 + 14 + 14, "按钮在右上角，与搜索框同一行 \(mf)")
     click(mp)
-    check(menus.count == 1 && menus[0].0.items.filter { !$0.isSeparatorItem }.map(\.title) == ["登录时打开", "菜单栏显示图标", "语言", "更改快捷键…", "退出"] && closed == 2, "点按钮弹出同一个菜单，启动器不关闭")
+    check(menus.count == 1 && menus[0].0.items.filter { !$0.isSeparatorItem }.map(\.title) == ["登录时打开", "设置…", "退出"] && closed == 2, "点按钮弹出同一个菜单，启动器不关闭")
     check(menus[0].1.x + menus[0].0.size.width <= 1512, "菜单不超出屏幕")
     type("a7"); check(v.moreFrame != nil, "搜索时照常显示"); v.prepareToShow()
     click(v.center(of: folder()!.id)!); check(v.moreFrame == nil, "展开文件夹时隐藏")
@@ -251,7 +247,7 @@ func uiChecks() {
     v.prepareToShow()
     let gone = page(0)[0]
     model.setHidden(id(gone), true); spin(0.3)
-    check(mTitles() == ["显示屏幕移除的APP", "登录时打开", "菜单栏显示图标", "语言", "更改快捷键…", "退出"] && v.moreMenu!()!.items[0].submenu == nil, "有移除的才显示，没有二级菜单")
+    check(mTitles() == ["显示屏幕移除的APP", "登录时打开", "设置…", "退出"] && v.moreMenu!()!.items[0].submenu == nil, "有移除的才显示，没有二级菜单")
     mPick("显示屏幕移除的APP")
     check(v.selectedTitle == gone && model.hiddenApps.isEmpty && closed == 2, "加回并定位，启动器不关闭")
     let beforeAll = model.layout
@@ -396,7 +392,7 @@ func guideChecks() {
     start(); key(53); check(done == 3 && v.onboarding == nil && closed == 0, "Esc 结束，不关闭启动器")
     pinch = nil; usable = false; start()
     check(v.onboarding!.rowCount == 2 && switches().count == 1, "没有触控板接口时两项")
-    check(v.onboarding!.hotKeyNote == "这个组合被占用了，请换一个。", "快捷键被占用时提示")
+    check(v.onboarding!.hotKeyNote == "这个组合被占用了，请换一个", "快捷键被占用时提示")
     press("开始使用"); check(done == 4, "两项完成")
 }
 
