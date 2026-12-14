@@ -1,5 +1,5 @@
 /* key 是中文原文 */
-"显示屏幕移除的APP" = "Show Removed Apps";
+"显示已移除的 App" = "Show Removed Apps";
 "四指捏合时打开" = "Open with Four-Finger Pinch";
 "菜单栏显示图标" = "Show Icon in Menu Bar";
 "退出" = "Quit";
@@ -102,7 +102,6 @@
 "设置" = "Settings";
 "设置…" = "Settings…";
 "开发版" = "Development build";
-"当前版本 %@" = "Current version %@";
 "检查更新" = "Check for Updates";
 "GitHub 主页" = "GitHub Page";
 "完成" = "Done";
@@ -120,5 +119,4 @@
 "右上角" = "Top Right";
 "左下角" = "Bottom Left";
 "右下角" = "Bottom Right";
-"鼠标移到屏幕角落时打开启动器" = "Move the pointer into a corner to open";
 "系统触发角也用了这个角" = "A system hot corner uses this corner too";

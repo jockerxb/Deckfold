@@ -200,28 +200,18 @@ func uiChecks() {
     check(Trash.isRunning(InstalledApp(path: "/System/Library/CoreServices/Finder.app", bundleID: nil, name: "访达")) && !Trash.isRunning(user), "识别正在运行")
     check(titles(v.center(of: folder()!.id)!) == ["打开", "重命名"], "文件夹菜单")
     // 空白处菜单
-    var pinchState: Bool?, loginState = false
     var shownAll: [UUID] = []
     var quits = 0, settingsOpened = 0
     v.moreMenu = {
         var a = MainMenu.Actions()
         a.showAll = { shownAll = model.showAllHidden(); if shownAll.count == 1 { v.locate(shownAll[0]) } }
-        a.togglePinch = { pinchState!.toggle() }; a.toggleLogin = { loginState.toggle() }
         a.openSettings = { settingsOpened += 1 }; a.quit = { quits += 1 }
-        return MainMenu.build(hasRemoved: !model.hiddenApps.isEmpty, pinch: pinchState, login: loginState, a)
+        return MainMenu.build(hasRemoved: !model.hiddenApps.isEmpty, a)
     }
     func mTitles() -> [String] { v.moreMenu!()!.items.filter { !$0.isSeparatorItem }.map(\.title) }
     func mPick(_ t: String) { let m = v.moreMenu!()!; m.performActionForItem(at: m.indexOfItem(withTitle: t)); spin(0.4) }
     let empty = NSPoint(x: 20, y: 500)
-    func mState(_ t: String) -> Bool { v.moreMenu!()!.item(withTitle: t)!.state == .on }
-    check(mTitles() == ["登录时打开", "设置…", "退出"], "没有移除的 App 时的菜单 \(mTitles())")
-    check(v.moreMenu!()!.items.map(\.isSeparatorItem) == [false, true, false, false], "一条分割线，设置和退出在一起")
-    check(!mState("登录时打开"), "默认不勾选")
-    mPick("登录时打开"); check(loginState && mState("登录时打开"), "登录时打开开关")
-    pinchState = false
-    check(mTitles() == ["四指捏合时打开", "登录时打开", "设置…", "退出"] && v.moreMenu!()!.items[0].state == .off, "接口可用才有捏合，默认不勾选")
-    mPick("四指捏合时打开"); check(pinchState == true && v.moreMenu!()!.items[0].state == .on, "捏合开关")
-    pinchState = nil
+    check(mTitles() == ["设置…", "退出"] && !v.moreMenu!()!.items.contains(where: \.isSeparatorItem), "没有移除的 App 时只有设置、退出（捏合、登录时打开在设置里）\(mTitles())")
     let dom = "local.deckfold.check." + UUID().uuidString, ud = UserDefaults(suiteName: dom)!
     for (l, n) in [(Language.system, 0), (.english, 1), (.chinese, 1), (.system, 0)] {
         l.save(ud); check(Language.current(ud, domain: dom) == l && ((ud.persistentDomain(forName: dom)?["AppleLanguages"] as? [String])?.count ?? 0) == n, "语言存取 \(l)")
@@ -235,7 +225,7 @@ func uiChecks() {
     let mf = v.moreFrame!, mp = NSPoint(x: mf.midX, y: mf.midY)
     check(mf.maxX <= 1512 && mf.midY == 24 + 14 + 14, "按钮在右上角，与搜索框同一行 \(mf)")
     click(mp)
-    check(menus.count == 1 && menus[0].0.items.filter { !$0.isSeparatorItem }.map(\.title) == ["登录时打开", "设置…", "退出"] && closed == 2, "点按钮弹出同一个菜单，启动器不关闭")
+    check(menus.count == 1 && menus[0].0.items.filter { !$0.isSeparatorItem }.map(\.title) == ["设置…", "退出"] && closed == 2, "点按钮弹出同一个菜单，启动器不关闭")
     check(menus[0].1.x + menus[0].0.size.width <= 1512, "菜单不超出屏幕")
     type("a7"); check(v.moreFrame != nil, "搜索时照常显示"); v.prepareToShow()
     click(v.center(of: folder()!.id)!); check(v.moreFrame == nil, "展开文件夹时隐藏")
@@ -247,14 +237,15 @@ func uiChecks() {
     v.prepareToShow()
     let gone = page(0)[0]
     model.setHidden(id(gone), true); spin(0.3)
-    check(mTitles() == ["显示屏幕移除的APP", "登录时打开", "设置…", "退出"] && v.moreMenu!()!.items[0].submenu == nil, "有移除的才显示，没有二级菜单")
-    mPick("显示屏幕移除的APP")
+    check(mTitles() == ["显示已移除的 App", "设置…", "退出"] && v.moreMenu!()!.items[0].submenu == nil
+        && v.moreMenu!()!.items.map(\.isSeparatorItem) == [false, true, false, false], "有移除的才显示，没有二级菜单，下面一条分割线")
+    mPick("显示已移除的 App")
     check(v.selectedTitle == gone && model.hiddenApps.isEmpty && closed == 2, "加回并定位，启动器不关闭")
     let beforeAll = model.layout
     for n in [page(0)[0], page(1)[3], page(2)[0], folder()!.apps[0].name] { model.setHidden(id(n), true) }
-    mPick("显示屏幕移除的APP")
+    mPick("显示已移除的 App")
     check(shownAll.count == 4 && model.hiddenApps.isEmpty && model.layout == beforeAll, "多个一次全部显示，都回到原位")
-    check(mTitles().first == "登录时打开", "加回后这一项消失")
+    check(mTitles().first == "设置…", "加回后这一项消失")
     v.prepareToShow(); spin(0.3)
     pick(at(some), "打开"); check(launched.last == some, "菜单打开")
     pick(at(some), "在访达中显示"); check(revealed == [some], "在访达中显示")

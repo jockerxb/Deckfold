@@ -45,7 +45,7 @@ macOS 启动器，替代被 Tahoe 删掉的 Launchpad。GPL-3.0，macOS 14+，�
 - 航拍动态壁纸时，系统 API 只返回占位图，要读壁纸配置
 - 嵌套函数捕获局部 `var` 计数，Swift 5.10 会误判恒为 0，release 下出错。留意 `will never be executed` 警告
 - 后台型（`LSUIElement` + `.accessory`）：不进 ⌘Tab，没有小圆点。主菜单故意不放 ⌘Q、⌘H
-- 功能入口在启动器右上角「⋯」，和菜单栏图标（默认关闭，`showMenuBarIcon`，左右键都弹菜单）共用 `MainMenu`。不常用的（快捷键、语言、菜单栏图标、检查更新）在「设置…」卡片（`SettingsView`）里；欢迎页和设置都是 `LauncherOverlay`
+- 功能入口在启动器右上角「⋯」，和菜单栏图标（默认关闭，`showMenuBarIcon`，左右键都弹菜单）共用 `MainMenu`。菜单只放「显示已移除的 App」（有才出现）、设置…、退出；快捷键、语言、触发角、四指捏合、登录时打开、菜单栏图标都在「设置…」卡片（`SettingsView`）里，检查更新在卡片标题的版本号后面；欢迎页和设置都是 `LauncherOverlay`
 - 联网只有「检查更新」一处，用户点了才访问 GitHub API，不要加后台自动检查
 - 触发角（`HotCorner`、`HotCornerMonitor`）默认关闭，在设置里选。用全局 mouseMoved 监听，不需要辅助功能授权；和系统触发角同一个角时只提示，不改系统设置
 - 四指捏合用私有框架 MultitouchSupport（`Trackpad`），默认关闭（`pinchToOpen`）。只能旁听，拦不住系统手势；唤醒和插拔后必须重连

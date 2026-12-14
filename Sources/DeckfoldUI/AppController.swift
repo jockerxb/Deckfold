@@ -233,12 +233,9 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
             show() // 已经打开时不做任何事
             if ids.count == 1 { view.locate(ids[0]) } // 只有一个时直接定位
         }
-        a.togglePinch = { [weak self] in self?.togglePinch() }
-        a.toggleLogin = { [weak self] in DispatchQueue.main.async { self?.setLoginItem(!LoginItem.isOn) } }
         a.openSettings = { [weak self] in DispatchQueue.main.async { self?.openSettings() } } // 等菜单收起
         a.quit = { NSApp.terminate(nil) }
-        return MainMenu.build(hasRemoved: !model.hiddenApps.isEmpty, pinch: Trackpad.shared.isAvailable ? pinchOn : nil,
-                              login: LoginItem.isOn, a)
+        return MainMenu.build(hasRemoved: !model.hiddenApps.isEmpty, a)
     }
 
     private func openSettings() {
@@ -254,6 +251,17 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         a.setIconShown = { [weak self] on in
             UserDefaults.standard.set(on, forKey: Self.menuBarKey)
             self?.updateStatusItem()
+        }
+        a.loginItem = { LoginItem.isOn }
+        a.setLoginItem = { [weak self] on in DispatchQueue.main.async { self?.setLoginItem(on); self?.view.settings?.refresh() } }
+        a.pinch = { [weak self] in Trackpad.shared.isAvailable ? self?.pinchOn : nil }
+        a.setPinch = { [weak self] on in
+            UserDefaults.standard.set(true, forKey: Self.pinchHintKey) // 这一行的说明里已经讲了要关系统手势
+            if self?.pinchOn != on { self?.togglePinch() }
+        }
+        a.openTrackpadSettings = { [weak self] in
+            self?.hide()
+            self?.openTrackpadSettings()
         }
         a.hotCorner = { HotCorner.saved }
         a.setHotCorner = { [weak self] c in c.save(); self?.corners.set(c) }

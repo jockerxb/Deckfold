@@ -20,12 +20,15 @@ func settingsChecks() {
     var done = 0, changed = 0, icon = false, lang = Language.system, opened: [URL] = [], github = 0, launched = 0
     var pending: ((UpdateCheck.Result) -> Void)?
     var corner = HotCorner.off
+    var login = false, pinch: Bool? = false, trackpad = 0
     v.onLaunch = { _ in launched += 1 }
     var a = SettingsView.Actions()
     a.hotKey = { "⌥Space" }; a.changeHotKey = { changed += 1 }
     a.language = { lang }; a.setLanguage = { lang = $0 }
     a.iconShown = { icon }; a.setIconShown = { icon = $0 }
     a.hotCorner = { corner }; a.setHotCorner = { corner = $0 }
+    a.loginItem = { login }; a.setLoginItem = { login = $0 }
+    a.pinch = { pinch }; a.setPinch = { pinch = $0 }; a.openTrackpadSettings = { trackpad += 1 }
     a.version = "0.2"; a.checkUpdate = { pending = $0 }; a.openPage = { opened.append($0) }; a.openGitHub = { github += 1 }
     a.done = { done += 1; v.endOverlay() }
     func start() { v.startOverlay(SettingsView(a)); v.layoutSubtreeIfNeeded() }
@@ -38,7 +41,7 @@ func settingsChecks() {
     }
     start(); v.prepareToShow()
     check(s().titleText == "设置" && v.onboarding == nil, "打开设置")
-    check(s().updateText == "当前版本 0.2", "检查更新显示当前版本")
+    check(s().updateText == "Deckfold 0.2", "标题下显示当前版本，后面是检查更新链接")
     check(w.firstResponder === v, "设置期间焦点不在搜索框")
     for c in controls(s()) {
         let p = c.convert(NSPoint(x: c.bounds.midX, y: c.bounds.midY), to: v.superview)
@@ -47,15 +50,20 @@ func settingsChecks() {
     }
     button("更改…").performClick(nil); check(changed == 1, "更改快捷键")
     let sw = controls(s()).compactMap { $0 as? NSSwitch }
-    check(sw.count == 1 && sw[0].state == .off, "菜单栏图标开关，默认关")
-    sw[0].state = .on; sw[0].sendAction(sw[0].action, to: sw[0].target); check(icon && sw[0].state == .on, "打开菜单栏图标")
-    let pop = controls(s()).compactMap { $0 as? NSPopUpButton }[1]
+    check(sw.count == 3 && sw.allSatisfy { $0.state == .off }, "捏合、登录时打开、菜单栏图标三个开关，默认关")
+    func flip(_ x: NSSwitch) { x.state = .on; x.sendAction(x.action, to: x.target) }
+    flip(sw[0]); check(pinch == true && sw[0].state == .on, "打开四指捏合")
+    flip(sw[1]); check(login && sw[1].state == .on, "打开登录时打开")
+    flip(sw[2]); check(icon && sw[2].state == .on, "打开菜单栏图标")
+    button("触控板设置").performClick(nil); check(trackpad == 1, "捏合那一行的触控板设置链接")
+    let pop = controls(s()).compactMap { $0 as? NSPopUpButton }[0] // 顺序：快捷键、语言、触发角…
     check(pop.itemTitles == ["跟随系统", "简体中文", "English"] && pop.indexOfSelectedItem == 0, "语言下拉，默认跟随系统")
     pop.selectItem(at: 2); pop.sendAction(pop.action, to: pop.target); check(lang == .english, "选语言")
-    let cp = controls(s()).compactMap { $0 as? NSPopUpButton }[0]
+    let cp = controls(s()).compactMap { $0 as? NSPopUpButton }[1]
     check(cp.itemTitles == ["关闭", "左上角", "右上角", "左下角", "右下角"] && cp.indexOfSelectedItem == 0, "触发角下拉，默认关闭")
     cp.selectItem(at: 4); cp.sendAction(cp.action, to: cp.target)
-    check(corner == .bottomRight && cp.indexOfSelectedItem == 4 && !s().cornerText.isEmpty, "选触发角")
+    check(corner == .bottomRight && cp.indexOfSelectedItem == 4, "选触发角")
+    check(s().cornerText.isEmpty || s().cornerText == "系统触发角也用了这个角", "触发角只在和系统冲突时有说明")
     check(NSImage(systemSymbolName: "rectangle.inset.topright.filled", accessibilityDescription: nil) != nil, "触发角图标存在")
     button("检查更新").performClick(nil)
     check(s().updateState == "checking" && !button("检查更新").isEnabled, "检查中按钮不可点")
@@ -75,6 +83,9 @@ func settingsChecks() {
     button("完成").performClick(nil); check(done == 1 && v.overlay == nil && w.firstResponder !== v, "完成后回到启动器")
     start(); key(53); check(done == 2 && v.overlay == nil, "Esc 关闭")
     start(); button("检查更新").performClick(nil); pending?(.failed("离线")); check(s().updateText == "检查失败：离线", "检查失败")
+    pinch = nil; start()
+    check(controls(s()).compactMap { $0 as? NSSwitch }.count == 2 && !controls(s()).contains { ($0 as? NSButton)?.title == "触控板设置" }, "触控板接口不可用时没有捏合这一行")
+    button("完成").performClick(nil)
     key(36); check(done == 3, "回车关闭")
 
     hotCornerChecks()

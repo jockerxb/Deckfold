@@ -85,7 +85,7 @@ swift run -c release DeckfoldCheck all
 
 ### Four-finger pinch
 
-Turn it on in the “⋯” menu. Then turn off **Apps** in **System Settings > Trackpad > More Gestures**, or the system one opens too.
+Turn it on in “⋯ > Settings…”. Then turn off **Apps** in **System Settings > Trackpad > More Gestures**, or the system one opens too.
 
 It uses a private macOS framework (MultitouchSupport) to read touches. It may stop working after a macOS update; nothing else depends on it.
 
