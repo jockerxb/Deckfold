@@ -115,6 +115,8 @@ public final class LauncherView: NSView, NSTextFieldDelegate, NSDraggingSource {
     public var topInset: CGFloat = 24 { didSet { needsLayout = true } }
     /// 程序坞占掉的边（底 / 左 / 右），网格和页码圆点要让开
     public var dockInsets = NSEdgeInsets() { didSet { needsLayout = true } }
+    /// 程序坞自动隐藏在左 / 右边（不占位置，贴边才滑出来）。由 AppController 读系统设置后传入，自检里保持 nil
+    public var hiddenDockEdge: NSRectEdge?
 
     public override func layout() {
         super.layout()
@@ -754,23 +756,23 @@ public final class LauncherView: NSView, NSTextFieldDelegate, NSDraggingSource {
 
     // MARK: 拖到程序坞
 
-    /// 光标到程序坞边线的距离；这块屏幕上没有程序坞时为 nil
-    private func dockDistance(_ p: NSPoint) -> CGFloat? {
+    /// 程序坞所在的各条边：光标到边线的距离，以及开始缩小的范围（网格外侧的空白，不能盖到图标上，否则拖到最后一排不会让位）
+    private func dockEdges(_ p: NSPoint) -> [(dist: CGFloat, zone: CGFloat)] {
         let w = bounds.width, h = bounds.height, i = dockInsets
-        var ds: [CGFloat] = []
-        if i.bottom > 0 { ds.append(h - i.bottom - p.y) }
-        if i.left > 0 { ds.append(p.x - i.left) }
-        if i.right > 0 { ds.append(w - i.right - p.x) }
-        if ds.isEmpty {
-            let dock = UserDefaults(suiteName: "com.apple.dock")
-            guard dock?.bool(forKey: "autohide") == true else { return nil }
-            switch dock?.string(forKey: "orientation") {
-            case "left": ds = [p.x]
-            case "right": ds = [w - p.x]
-            default: ds = [h - p.y]
+        let below = h - i.bottom - (grid.frame.minY + grid.lastLabelBottom) // 最后一排名字到程序坞顶边
+        let side = grid.contentInset                                          // 网格左右留白
+        var es: [(CGFloat, CGFloat)] = []
+        if i.bottom > 0 { es.append((h - i.bottom - p.y, below)) }
+        if i.left > 0 { es.append((p.x - i.left, side)) }
+        if i.right > 0 { es.append((w - i.right - p.x, side)) }
+        if es.isEmpty {
+            switch hiddenDockEdge {
+            case .minX?: es = [(p.x, side)]
+            case .maxX?: es = [(w - p.x, side)]
+            default: break
             }
         }
-        return ds.min()
+        return es
     }
 
     /// 程序坞图标的大小（系统设置里「大小」滑块）
@@ -779,11 +781,13 @@ public final class LauncherView: NSView, NSTextFieldDelegate, NSDraggingSource {
         return v > 0 ? v : 48
     }
 
-    /// 离程序坞多近：0 = 还远，1 = 已经贴上。光标进入程序坞边线上方 160 点开始变化
+    /// 离程序坞多近：0 = 还远，1 = 已经贴上。光标离开网格、进到网格和程序坞之间的空白后开始变化
     private func dockProgress(_ p: NSPoint) -> CGFloat {
-        guard let dist = dockDistance(p) else { return 0 }
-        let zone: CGFloat = 160, near = dockTileSize * 0.6
-        return max(0, min(1, (zone - dist) / (zone - near)))
+        let near = dockTileSize * 0.6
+        return dockEdges(p).map { e in
+            let zone = min(160, max(near + 24, e.zone))
+            return max(0, min(1, (zone - e.dist) / (zone - near)))
+        }.max() ?? 0
     }
 
     /// 拿起时放大 1.1（TileView.lift，以图标中心为准）；靠近程序坞再按 k 缩小（以光标为准，图标始终在光标下）。
@@ -839,12 +843,10 @@ public final class LauncherView: NSView, NSTextFieldDelegate, NSDraggingSource {
             return (i.bottom > 0 && r.maxY > h - i.bottom) || (i.left > 0 && r.minX < i.left) || (i.right > 0 && r.maxX > w - i.right)
         }
         let p = lastPoint
-        let dock = UserDefaults(suiteName: "com.apple.dock")
-        guard dock?.bool(forKey: "autohide") == true else { return false } // 程序坞不在这块屏幕上
-        switch dock?.string(forKey: "orientation") {
-        case "left": return p.x < 2
-        case "right": return p.x > w - 2
-        default: return p.y > h - 2
+        switch hiddenDockEdge {
+        case .minX?: return p.x < 2
+        case .maxX?: return p.x > w - 2
+        default: return false // 程序坞不在这块屏幕上
         }
     }
 
@@ -870,7 +872,7 @@ public final class LauncherView: NSView, NSTextFieldDelegate, NSDraggingSource {
     }
 
     public func draggingSession(_ s: NSDraggingSession, sourceOperationMaskFor c: NSDraggingContext) -> NSDragOperation {
-        c == .outsideApplication ? [.copy, .link, .generic] : []
+        c == .outsideApplication ? [.copy, .link, .generic, .delete] : [] // .delete：允许放到程序坞的废纸篓
     }
 
     private struct DockDrag {
@@ -896,6 +898,14 @@ public final class LauncherView: NSView, NSTextFieldDelegate, NSDraggingSource {
         guard let dd = dockDrag else { return }
         dockDrag = nil
         let g = dd.inFolder ? folderGrid : grid
+        // 放到了程序坞的废纸篓：废纸篓只回报「删除」，由拖拽来源自己删。走和右键「移到废纸篓」同一套流程（确认、运行中提示、权限）
+        if op.contains(.delete) {
+            grid.hiddenID = nil; folderGrid.hiddenID = nil
+            if let app = model.resolved[dd.tile.id], Trash.canTrash(app), FileManager.default.fileExists(atPath: app.path) {
+                DispatchQueue.main.async { [weak self] in self?.onTrash?(app) }
+            } else if let v = g.views[dd.tile.id] { popIn(v) }
+            return
+        }
         guard op.isEmpty, drag == nil, let w = window, let slot = g.frameOfTile(dd.tile.id, in: self), bounds.intersects(slot) else {
             grid.hiddenID = nil; folderGrid.hiddenID = nil
             if !op.isEmpty, let v = g.views[dd.tile.id] { popIn(v) } // 放进了程序坞：原位置的图标弹出来

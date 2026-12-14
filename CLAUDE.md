@@ -39,6 +39,8 @@ macOS 启动器，替代被 Tahoe 删掉的 Launchpad。GPL-3.0，macOS 14+，�
 - Info.plist 必须声明 `CFBundleLocalizations`，否则 App 名称是英文
 - 面板 level 在程序坞下面一级（`Panel.launcherLevel`），和旧启动台一样露出程序坞；菜单栏另用 `MenuBarCover`（`.popUpMenu`）盖住。不要用 `.screenSaver`，会压住输入法候选窗
 - 拖到程序坞：图标碰到程序坞时把内部拖拽换成系统拖拽（`handToDock`）。AppKit 移动视图会重置 layer 的 transform，拖动中的缩放每次移动后都要重设
+- 程序坞的系统设置（自动隐藏、位置、大小）只在 `AppController` 里读，再传给 `LauncherView`（`dockInsets`、`hiddenDockEdge`），否则自检会受本机设置影响。自动隐藏在底部时按滑出高度让位
+- 拖到程序坞的废纸篓：废纸篓回报 `.delete`，由 Deckfold 走右键「移到废纸篓」同一流程
 - 输入法组词时（`hasMarkedText`）不能拦截 ⏎ 和 Esc
 - 航拍动态壁纸时，系统 API 只返回占位图，要读壁纸配置
 - 嵌套函数捕获局部 `var` 计数，Swift 5.10 会误判恒为 0，release 下出错。留意 `will never be executed` 警告

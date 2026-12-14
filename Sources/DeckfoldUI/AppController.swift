@@ -126,7 +126,18 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         cover.setDimmed(view.overlay != nil)
         view.topInset = max(24, screen.safeAreaInsets.top)
         let f = screen.frame, v = screen.visibleFrame
-        view.dockInsets = NSEdgeInsets(top: 0, left: v.minX - f.minX, bottom: v.minY - f.minY, right: f.maxX - v.maxX)
+        var insets = NSEdgeInsets(top: 0, left: v.minX - f.minX, bottom: v.minY - f.minY, right: f.maxX - v.maxX)
+        // 程序坞在底部且自动隐藏：系统不算它的位置，但滑出来会盖住页码圆点。按滑出来的高度（图标 + 上下边距）照样让位
+        let dock = UserDefaults(suiteName: "com.apple.dock")
+        if insets.bottom == 0, dock?.bool(forKey: "autohide") == true, (dock?.string(forKey: "orientation") ?? "bottom") == "bottom" {
+            let tile = dock?.double(forKey: "tilesize") ?? 0
+            insets.bottom = (tile > 0 ? tile : 48) + 26
+        }
+        view.dockInsets = insets
+        // 自动隐藏在左右两侧：不让位，贴边才算拖到程序坞
+        let side = dock?.string(forKey: "orientation")
+        view.hiddenDockEdge = insets.left == 0 && insets.right == 0 && dock?.bool(forKey: "autohide") == true
+            ? (side == "left" ? .minX : side == "right" ? .maxX : nil) : nil
         applyWallpaper()
         if NSApp.isHidden { NSApp.unhideWithoutActivation() }
         panel.alphaValue = 0

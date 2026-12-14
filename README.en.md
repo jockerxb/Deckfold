@@ -16,7 +16,7 @@
 
 Brings back the Launchpad that macOS Tahoe removed. Press ⌥Space and use it the way you always did.
 
-- **Familiar**: 7×5 pages, folders, drag and drop (straight into the Dock, too), background matches your wallpaper
+- **Familiar**: 7×5 pages, folders, drag and drop (straight into the Dock or its Trash, too), background matches your wallpaper
 - **No setup**: imports your old Launchpad layout on first launch
 - **Type to search**: including pinyin and initials for Chinese names
 - **Easy to open**: ⌥Space (customizable), the Dock icon, a hot corner, or a four-finger pinch
