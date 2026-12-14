@@ -104,7 +104,13 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
     }
 
     // 再次打开 App 也等于呼出
-    public func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows: Bool) -> Bool { show(); return false }
+    /// 点程序坞里的 Deckfold：和旧启动台一样开 / 关切换。
+    /// 点程序坞可能先让面板失去焦点而关掉，紧接着才收到 reopen，这种情况不要再打开
+    public func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        if shown { hide() } else if Date().timeIntervalSince(lastHide) > 0.5 { show() }
+        return false
+    }
+    private var lastHide = Date.distantPast
 
     // MARK: 显示 / 隐藏
 
@@ -137,6 +143,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
     @objc private func hide() {
         guard shown else { return }
         shown = false
+        lastHide = Date()
         view.closeMenus()
         fadeCover(showing: false)
         view.animate(showing: false) { [weak self] in

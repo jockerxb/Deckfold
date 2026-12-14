@@ -122,7 +122,10 @@ public final class LauncherView: NSView, NSTextFieldDelegate, NSDraggingSource {
         overlay?.frame = bounds
         let w = bounds.width, h = bounds.height
         searchBox.frame = NSRect(x: (w - 240) / 2, y: topInset + 14, width: 240, height: 28)
-        more.frame = NSRect(x: w - 28 - 24, y: searchBox.frame.minY, width: 28, height: 28)
+        // 程序坞在右边时，「⋯」对准程序坞的中线，并往上挪一点，离程序坞远些
+        more.frame = dockInsets.right > 0
+            ? NSRect(x: w - dockInsets.right / 2 - 14, y: topInset + 6, width: 28, height: 28)
+            : NSRect(x: w - 28 - 24, y: searchBox.frame.minY, width: 28, height: 28)
         // 底部有程序坞时，页码圆点紧贴在它上方（和旧启动台一样），不再叠加原来的留白
         let top = searchBox.frame.maxY + 22
         let bottom: CGFloat = dockInsets.bottom > 0 ? dockInsets.bottom + 60 : max(64, h * 0.085)
