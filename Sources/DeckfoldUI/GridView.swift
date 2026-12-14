@@ -29,6 +29,10 @@ final class GridView: NSView {
         NSSize(width: (bounds.width - 2 * contentInset) / CGFloat(Layout.columns), height: bounds.height / CGFloat(rowsInUse))
     }
     private var iconSize: CGFloat { min(cell.width * 0.6, cell.height - 44, 112).rounded() }
+    /// 最后一排名字的底边（本视图坐标）。图标 + 名字在格子里上下居中，见 TileView.iconFrame
+    var lastLabelBottom: CGFloat {
+        CGFloat(rowsInUse) * cell.height - max(0, (cell.height - iconSize - 26) / 2) - 2
+    }
     private var lastSize = NSSize.zero
 
     func setPages(_ new: [[Tile]], animated: Bool) {

@@ -9,10 +9,11 @@ public final class OverlayPanel: NSPanel {
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
         animationBehavior = .none
-        // 高于菜单栏(24)和 Dock(20)；不用 screenSaver 级，以免压住输入法候选窗
-        level = .popUpMenu
+        // 和旧启动台一样露出程序坞：放在 Dock(20) 下面，菜单栏另用 MenuBarCover 盖住
+        level = Self.launcherLevel
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
     }
+    public static let launcherLevel = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.dockWindow)) - 1)
     public override var canBecomeKey: Bool { true }
     // 系统默认会把窗口往下推，避开菜单栏
     public override func constrainFrameRect(_ r: NSRect, to screen: NSScreen?) -> NSRect { r }

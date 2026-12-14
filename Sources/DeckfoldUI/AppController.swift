@@ -26,6 +26,8 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         model.onError = { [weak self] msg in DispatchQueue.main.async { self?.alert("Deckfold", msg) } }
         loadInitial()
         view.onClose = { [weak self] in self?.hide() }
+        view.onOverlayChange = { [weak self] on in self?.cover.setDimmed(on) }
+        cover.onClick = { [weak self] in self?.view.clickBlank() }
         view.onLaunch = { [weak self] in self?.launch($0) }
         view.onReveal = { [weak self] app in
             self?.hide()
@@ -114,14 +116,21 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         guard let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? NSScreen.main else { return }
         shown = true
         panel.setFrame(screen.frame, display: false)
+        cover.place(on: screen)
+        cover.setDimmed(view.overlay != nil)
         view.topInset = max(24, screen.safeAreaInsets.top)
+        let f = screen.frame, v = screen.visibleFrame
+        view.dockInsets = NSEdgeInsets(top: 0, left: v.minX - f.minX, bottom: v.minY - f.minY, right: f.maxX - v.maxX)
         applyWallpaper()
         if NSApp.isHidden { NSApp.unhideWithoutActivation() }
         panel.alphaValue = 0
         view.layoutSubtreeIfNeeded()
+        cover.alphaValue = 0
+        cover.orderFront(nil)
         panel.makeKeyAndOrderFront(nil)
         view.prepareToShow()
         view.animate(showing: true)
+        fadeCover(showing: true)
         rescan()
     }
 
@@ -129,16 +138,26 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         guard shown else { return }
         shown = false
         view.closeMenus()
+        fadeCover(showing: false)
         view.animate(showing: false) { [weak self] in
             guard let self, !shown else { return } // 淡出途中又被呼出
             view.prepareToShow()
             panel.orderOut(nil)
+            cover.orderOut(nil)
             // 从访达等处打开时 Deckfold 会被激活，关闭后要把焦点还给之前的 App
             if NSApp.isActive, NSApp.modalWindow == nil { NSApp.hide(nil) }
         }
     }
 
     public func windowDidResignKey(_ n: Notification) { hide() }
+
+    /// 菜单栏那一条跟着启动器一起淡入淡出，时长和 LauncherView.animate 一致
+    private func fadeCover(showing: Bool) {
+        NSAnimationContext.runAnimationGroup { c in
+            c.duration = showing ? 0.24 : 0.18
+            cover.animator().alphaValue = showing ? 1 : 0
+        }
+    }
 
     @objc private func appLaunched(_ n: Notification) {
         guard let url = (n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleURL else { return }
@@ -179,7 +198,9 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
 
     private func applyWallpaper() {
         guard shown, let s = NSScreen.screens.first(where: { $0.frame == panel.frame }) else { return }
-        view.setWallpaper(wallpaper.image(for: s))
+        let img = wallpaper.image(for: s)
+        view.setWallpaper(img)
+        cover.setWallpaper(img)
     }
     @objc private func refreshWallpaper() { wallpaper.refresh() }
 
@@ -338,6 +359,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
 
     private static let menuBarKey = "showMenuBarIcon" // 默认 false
     private let corners = HotCornerMonitor()
+    private let cover = MenuBarCover()
 
     private func updateStatusItem() {
         let on = UserDefaults.standard.bool(forKey: Self.menuBarKey)

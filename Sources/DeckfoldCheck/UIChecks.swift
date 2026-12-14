@@ -296,7 +296,7 @@ func uiChecks() {
     model.opened(path: fresh.path); check(freshRef()?.isUnopened == false, "打开后去掉标记")
     model.rescanned(apps); spin(0.3)
     // 面板参数
-    check(w.level.rawValue > NSWindow.Level.statusBar.rawValue && w.canBecomeKey
+    check(w.level.rawValue < Int(CGWindowLevelForKey(.dockWindow)) && w.level.rawValue > NSWindow.Level.floating.rawValue && w.canBecomeKey
         && w.collectionBehavior.isSuperset(of: [.canJoinAllSpaces, .fullScreenAuxiliary]), "面板层级")
 }
 

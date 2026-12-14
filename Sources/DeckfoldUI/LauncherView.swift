@@ -3,7 +3,7 @@ import DeckfoldCore
 
 /// 启动器主视图：搜索框、主网格、文件夹、拖拽状态机。所有鼠标事件都在这里处理，
 /// 这样拖拽途中关闭文件夹、翻页都不会丢失鼠标跟踪。
-public final class LauncherView: NSView, NSTextFieldDelegate {
+public final class LauncherView: NSView, NSTextFieldDelegate, NSDraggingSource {
     public let model: AppModel
     public var onLaunch: ((InstalledApp) -> Void)?
     public var onClose: (() -> Void)?
@@ -113,6 +113,8 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
 
     /// 刘海 / 菜单栏高度，搜索框要避开
     public var topInset: CGFloat = 24 { didSet { needsLayout = true } }
+    /// 程序坞占掉的边（底 / 左 / 右），网格和页码圆点要让开
+    public var dockInsets = NSEdgeInsets() { didSet { needsLayout = true } }
 
     public override func layout() {
         super.layout()
@@ -121,13 +123,20 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
         let w = bounds.width, h = bounds.height
         searchBox.frame = NSRect(x: (w - 240) / 2, y: topInset + 14, width: 240, height: 28)
         more.frame = NSRect(x: w - 28 - 24, y: searchBox.frame.minY, width: 28, height: 28)
-        let top = searchBox.frame.maxY + 22, bottom: CGFloat = max(64, h * 0.085)
+        // 底部有程序坞时，页码圆点紧贴在它上方（和旧启动台一样），不再叠加原来的留白
+        let top = searchBox.frame.maxY + 22
+        let bottom: CGFloat = dockInsets.bottom > 0 ? dockInsets.bottom + 60 : max(64, h * 0.085)
+        let left = dockInsets.left, right = dockInsets.right
         for g in [grid, results] {
-            g.frame = NSRect(x: 0, y: top, width: w, height: h - top - bottom)
+            g.frame = NSRect(x: left, y: top, width: w - left - right, height: h - top - bottom)
             g.contentInset = (w * 0.075).rounded()
         }
         emptyLabel.frame = NSRect(x: 0, y: h / 2 - 20, width: w, height: 32)
-        dots.frame = NSRect(x: w / 2 - 300, y: h - bottom + 4, width: 600, height: 28)
+        // 有程序坞时，圆点放在最后一排名字和程序坞正中间（旧启动台就是这样）
+        let dotsY = dockInsets.bottom > 0
+            ? ((grid.frame.minY + grid.lastLabelBottom) + (h - dockInsets.bottom)) / 2 - 14
+            : h - bottom + 4
+        dots.frame = NSRect(x: left + (w - left - right) / 2 - 300, y: dotsY, width: 600, height: 28)
         layoutFolder()
     }
 
@@ -301,17 +310,28 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
     public var onboarding: OnboardingView? { overlay as? OnboardingView }
     public var settings: SettingsView? { overlay as? SettingsView }
 
+    /// 卡片出现 / 消失（菜单栏那一条要跟着压暗）
+    public var onOverlayChange: ((Bool) -> Void)?
+
     public func startOverlay(_ o: NSView & LauncherOverlay) {
         overlay?.removeFromSuperview()
         overlay = o
         addSubview(o)
         needsLayout = true
         focusSearch()
+        onOverlayChange?(true)
     }
     public func endOverlay() {
         overlay?.removeFromSuperview()
         overlay = nil
         focusSearch()
+        onOverlayChange?(false)
+    }
+
+    /// 点在菜单栏那一条上：和点空白处一样
+    public func clickBlank() {
+        guard overlay == nil, drag == nil else { return }
+        if openFolder != nil { closeFolder(animated: true) } else { onClose?() }
     }
     public func startOnboarding(_ o: OnboardingView) { startOverlay(o) }
     public func endOnboarding() { endOverlay() }
@@ -412,7 +432,20 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
         guard overlay == nil else { return }
         let p = convert(e.locationInWindow, from: nil)
         defer { lastPoint = p }
-        if drag != nil { updateDrag(p); return }
+        if let d = drag {
+            let t = d.isFolder ? 0 : dockProgress(p)
+            if t > 0 {
+                // 朝程序坞去：不再参与启动器里的排位，其他图标回原处，原位置空着
+                holdOriginal(d)
+                d.ghost.setFrameOrigin(NSPoint(x: p.x - d.grab.x, y: p.y - d.grab.y))
+            } else {
+                releaseOriginal(d)
+            }
+            if t == 0 { updateDrag(p) }
+            scaleGhost(d, p, t)
+            if t > 0, inDock(iconRect(d)) { handToDock(d, e) }
+            return
+        }
         if let g = swipeGrid { lastDX = p.x - lastPoint.x; g.swipe(by: lastDX); return }
         guard hypot(p.x - pressPoint.x, p.y - pressPoint.y) > 5 else { return }
         switch press {
@@ -539,6 +572,10 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
         var edge: Timer?, edgeDir = 0
         var leave: Timer?
         var spring: Timer?
+        var baseIcon: CGFloat = 0, scale: CGFloat = 1 // 靠近程序坞时缩小
+        var custom = false          // transform 由 scaleGhost 接管（不再是 lift 的动画）
+        var pivot = NSPoint.zero    // 缩放中心：光标
+        var held = false            // 朝程序坞去，原位置暂时还给这个 App
         init(id: UUID, isFolder: Bool, ghost: TileView, grab: NSPoint, layout: Layout, folder: UUID?) {
             self.id = id; self.isFolder = isFolder; self.ghost = ghost; self.grab = grab
             base = layout; working = layout; self.folder = folder
@@ -564,6 +601,7 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
         let d = Drag(id: t.tile.id, isFolder: t.tile.isFolder, ghost: ghost,
                      grab: NSPoint(x: pressPoint.x - f.minX, y: pressPoint.y - f.minY),
                      layout: model.layout, folder: g === folderGrid ? openFolder : nil)
+        d.baseIcon = t.iconSize
         drag = d
         g.selectedID = nil
         g.hiddenID = d.id
@@ -582,6 +620,7 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
     private func updateDrag(_ p: NSPoint) {
         guard let d = drag else { return }
         d.ghost.setFrameOrigin(NSPoint(x: p.x - d.grab.x, y: p.y - d.grab.y))
+        if d.custom { scaleGhost(d, p, 0) } // 移动会重置 transform；这里只会在离程序坞远时走到，k = 1
         if d.folder != nil {
             if !folderPanel.frame.insetBy(dx: -10, dy: -10).contains(p) {
                 setPending(d, nil)
@@ -710,6 +749,181 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
         settle(d, into: nil)
     }
 
+    // MARK: 拖到程序坞
+
+    /// 光标到程序坞边线的距离；这块屏幕上没有程序坞时为 nil
+    private func dockDistance(_ p: NSPoint) -> CGFloat? {
+        let w = bounds.width, h = bounds.height, i = dockInsets
+        var ds: [CGFloat] = []
+        if i.bottom > 0 { ds.append(h - i.bottom - p.y) }
+        if i.left > 0 { ds.append(p.x - i.left) }
+        if i.right > 0 { ds.append(w - i.right - p.x) }
+        if ds.isEmpty {
+            let dock = UserDefaults(suiteName: "com.apple.dock")
+            guard dock?.bool(forKey: "autohide") == true else { return nil }
+            switch dock?.string(forKey: "orientation") {
+            case "left": ds = [p.x]
+            case "right": ds = [w - p.x]
+            default: ds = [h - p.y]
+            }
+        }
+        return ds.min()
+    }
+
+    /// 程序坞图标的大小（系统设置里「大小」滑块）
+    private var dockTileSize: CGFloat {
+        let v = UserDefaults(suiteName: "com.apple.dock")?.double(forKey: "tilesize") ?? 0
+        return v > 0 ? v : 48
+    }
+
+    /// 离程序坞多近：0 = 还远，1 = 已经贴上。光标进入程序坞边线上方 160 点开始变化
+    private func dockProgress(_ p: NSPoint) -> CGFloat {
+        guard let dist = dockDistance(p) else { return 0 }
+        let zone: CGFloat = 160, near = dockTileSize * 0.6
+        return max(0, min(1, (zone - dist) / (zone - near)))
+    }
+
+    /// 拿起时放大 1.1（TileView.lift，以图标中心为准）；靠近程序坞再按 k 缩小（以光标为准，图标始终在光标下）。
+    /// 只改 layer 的 transform，不重新排版。AppKit 移动视图时会把 transform 重置，所以每次移动后都要重新设。
+    private func scaleGhost(_ d: Drag, _ p: NSPoint, _ t: CGFloat) {
+        guard d.baseIcon > 0, let l = d.ghost.layer else { return }
+        let k = 1 + (min(1, dockTileSize / (1.1 * d.baseIcon)) - 1) * t
+        guard d.custom || k != 1 else { return } // 还没靠近过程序坞：保留 lift 的动画
+        d.scale = k; d.pivot = p
+        let v = d.ghost, ax = v.frame.minX + l.anchorPoint.x * v.frame.width, ay = v.frame.minY + l.anchorPoint.y * v.frame.height
+        let c = NSPoint(x: v.frame.midX - ax, y: v.frame.minY + v.iconFrame.midY - ay)   // 图标中心（相对锚点）
+        let q = NSPoint(x: p.x - ax, y: p.y - ay)                                        // 光标（相对锚点）
+        let tx = (1 - k) * q.x - 0.1 * k * c.x, ty = (1 - k) * q.y - 0.1 * k * c.y
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        if !d.custom { l.removeAnimation(forKey: "scale"); d.custom = true }
+        l.transform = CATransform3DScale(CATransform3DMakeTranslation(tx, ty, 0), 1.1 * k, 1.1 * k, 1)
+        CATransaction.commit()
+    }
+
+    /// 朝程序坞去时：撤掉排位预览，其他图标回原处；原来的格子仍空着
+    private func holdOriginal(_ d: Drag) {
+        guard !d.held else { return }
+        d.held = true
+        d.stop(); d.edgeDir = 0; d.pending = nil; d.target = nil
+        highlightMerge(nil)
+        d.working = d.base
+        if let fid = d.folder, let f = d.base.folder(fid) {
+            folderGrid.setPages(folderTiles(f), animated: true)
+        } else {
+            grid.setPages(model.tiles(d.base), animated: true)
+        }
+    }
+
+    /// 离开程序坞附近，回到正常拖拽排位
+    private func releaseOriginal(_ d: Drag) { d.held = false }
+
+    /// 被拖图标（不含名字）在本视图里的位置
+    private func iconRect(_ d: Drag) -> NSRect {
+        let icon = d.ghost.iconFrame, g = d.ghost.frame
+        let r = NSRect(x: g.minX + icon.minX, y: g.minY + icon.minY, width: icon.width, height: icon.height)
+        guard d.custom else { return r }
+        // 看得见的位置：先以图标中心放大 1.1，再以光标为中心缩放 k
+        let s = 1.1 * d.scale, p = d.pivot
+        let cx = p.x + d.scale * (r.midX - p.x), cy = p.y + d.scale * (r.midY - p.y)
+        return NSRect(x: cx - r.width * s / 2, y: cy - r.height * s / 2, width: r.width * s, height: r.height * s)
+    }
+
+    /// 图标是否碰到了程序坞。启动器在程序坞下面，等光标进去再交接，图标会先钻到程序坞底下，所以按图标的边算。
+    /// 程序坞自动隐藏时 dockInsets 为 0，按光标贴到屏幕边缘算（贴边程序坞才会弹出来）
+    private func inDock(_ r: NSRect) -> Bool {
+        let w = bounds.width, h = bounds.height, i = dockInsets
+        if i.bottom > 0 || i.left > 0 || i.right > 0 {
+            return (i.bottom > 0 && r.maxY > h - i.bottom) || (i.left > 0 && r.minX < i.left) || (i.right > 0 && r.maxX > w - i.right)
+        }
+        let p = lastPoint
+        let dock = UserDefaults(suiteName: "com.apple.dock")
+        guard dock?.bool(forKey: "autohide") == true else { return false } // 程序坞不在这块屏幕上
+        switch dock?.string(forKey: "orientation") {
+        case "left": return p.x < 2
+        case "right": return p.x > w - 2
+        default: return p.y > h - 2
+        }
+    }
+
+    /// 进入程序坞区域：结束启动器内部的拖拽（图标回原位，布局不变），改成系统拖拽，带上 App 的文件地址，
+    /// 由程序坞自己决定放不放。和旧启动台一样，图标不从启动器里移走。
+    private func handToDock(_ d: Drag, _ e: NSEvent) {
+        guard let path = d.ghost.tile.paths.first else { return }
+        let rect = iconRect(d)
+        let inFolder = d.folder != nil
+        cancelDrag()
+        finishSettling() // 收起替身，系统的拖拽图像接着出现在光标下
+        // 系统拖拽期间原位置继续空着，结束后再还回去（draggingSession(_:endedAt:operation:)）
+        if inFolder { folderGrid.hiddenID = d.id } else { grid.hiddenID = d.id }
+        let image = NSWorkspace.shared.icon(forFile: path)
+        let p = convert(e.locationInWindow, from: nil)
+        dockDrag = DockDrag(tile: d.ghost.tile, icon: d.baseIcon, inFolder: inFolder, image: image,
+                            grab: NSPoint(x: (p.x - rect.minX) / rect.width, y: (p.y - rect.minY) / rect.height))
+        image.size = rect.size
+        let item = NSDraggingItem(pasteboardWriter: URL(fileURLWithPath: path) as NSURL)
+        item.setDraggingFrame(rect, contents: image)
+        let s = beginDraggingSession(with: [item], event: e, source: self)
+        s.animatesToStartingPositionsOnCancelOrFail = false
+    }
+
+    public func draggingSession(_ s: NSDraggingSession, sourceOperationMaskFor c: NSDraggingContext) -> NSDragOperation {
+        c == .outsideApplication ? [.copy, .link, .generic] : []
+    }
+
+    private struct DockDrag {
+        let tile: Tile, icon: CGFloat, inFolder: Bool, image: NSImage
+        let grab: NSPoint // 光标在图标里的相对位置（0～1）
+    }
+    private var dockDrag: DockDrag?
+
+    /// 交给系统以后继续跟着离程序坞的远近缩放：往回拖会变大，靠近又变小
+    public func draggingSession(_ s: NSDraggingSession, movedTo sp: NSPoint) {
+        guard let dd = dockDrag, let w = window else { return }
+        let p = convert(w.convertPoint(fromScreen: sp), from: nil)
+        let k = 1 + (min(1, dockTileSize / (1.1 * dd.icon)) - 1) * dockProgress(p)
+        let size = dd.icon * 1.1 * k
+        let rect = NSRect(x: p.x - dd.grab.x * size, y: p.y - dd.grab.y * size, width: size, height: size)
+        s.enumerateDraggingItems(options: [], for: self, classes: [NSURL.self], searchOptions: [:]) { item, _, _ in
+            item.setDraggingFrame(rect, contents: dd.image)
+        }
+    }
+
+    /// 系统拖拽结束。放进了程序坞：原位置直接显示；没放进去：图标从松手处飞回原位置
+    public func draggingSession(_ s: NSDraggingSession, endedAt sp: NSPoint, operation op: NSDragOperation) {
+        guard let dd = dockDrag else { return }
+        dockDrag = nil
+        let g = dd.inFolder ? folderGrid : grid
+        guard op.isEmpty, drag == nil, let w = window, let slot = g.frameOfTile(dd.tile.id, in: self), bounds.intersects(slot) else {
+            grid.hiddenID = nil; folderGrid.hiddenID = nil
+            if !op.isEmpty, let v = g.views[dd.tile.id] { popIn(v) } // 放进了程序坞：原位置的图标弹出来
+            return
+        }
+        finishSettling()
+        g.hiddenID = dd.tile.id
+        let p = convert(w.convertPoint(fromScreen: sp), from: nil)
+        let ghost = TileView(dd.tile)
+        let icon = g.views[dd.tile.id]?.iconSize ?? dd.icon
+        ghost.layoutTile(frame: slot, iconSize: icon)
+        addSubview(ghost)
+        ghost.layoutSubtreeIfNeeded()
+        // 先摆到松手处（图标中心对准光标），再弹回格子；同时从程序坞图标大小放大回来
+        let from = NSRect(x: p.x - slot.width / 2, y: p.y - ghost.iconFrame.midY, width: slot.width, height: slot.height)
+        ghost.frame = from
+        Spring.move(ghost) { ghost.frame = slot }
+        let k = 1 + (min(1, dockTileSize / (1.1 * dd.icon)) - 1) * dockProgress(p) // 和松手时看到的大小一致
+        Spring.scale(ghost, from: dd.icon * 1.1 * k / icon, to: 1, about: NSPoint(x: slot.midX, y: slot.minY + ghost.iconFrame.midY))
+        settling = (ghost, timer(0.45) { [weak self] in self?.finishSettling() })
+    }
+
+    /// 图标在原位置重新出现：从小放大、淡入，略带回弹
+    private func popIn(_ v: TileView) {
+        guard let l = v.layer, !reduceMotion else { return }
+        let f = v.frame
+        Spring.scale(v, from: 0.6, to: 1, about: NSPoint(x: f.midX, y: f.minY + v.iconFrame.midY), opacity: (0, 1))
+        // Spring.scale 的动画停在终点不移除；网格里的图标是常驻的，结束后清掉
+        _ = timer(0.6) { [weak l] in l?.removeAnimation(forKey: "scale"); l?.removeAnimation(forKey: "fade") }
+    }
+
     private func mergeTargetID(_ d: Drag) -> UUID {
         if case .onto(let t)? = d.target { return t }
         return d.id
@@ -721,12 +935,25 @@ public final class LauncherView: NSView, NSTextFieldDelegate {
     /// 松手后：图标弹回自己的格子；放进文件夹则缩进文件夹图标里。
     private func settle(_ d: Drag, into folder: NSRect?) {
         finishSettling()
+        // 靠近程序坞时缩小过（scaleGhost）：先换成等效的位置 + 缩放比例，弹回时从当前大小接着放大，不跳
+        var from: CGFloat = 1.1
+        if d.custom, let l = d.ghost.layer {
+            let v = iconRect(d), icon = d.ghost.iconFrame
+            from = v.width / icon.width
+            CATransaction.begin(); CATransaction.setDisableActions(true)
+            l.removeAllAnimations(); l.transform = CATransform3DIdentity
+            d.ghost.setFrameOrigin(NSPoint(x: v.midX - icon.midX, y: v.midY - icon.midY))
+            CATransaction.commit()
+            d.scale = 1; d.custom = false
+        }
         let g = active
         if folder == nil, let f = g.frameOfTile(d.id, in: self), bounds.intersects(f) {
             grid.hiddenID = g === grid ? d.id : nil
             folderGrid.hiddenID = g === folderGrid ? d.id : nil
             Spring.move(d.ghost) { d.ghost.layoutTile(frame: f, iconSize: g.views[d.id]?.iconSize ?? d.ghost.iconSize) }
-            d.ghost.drop()
+            if from == 1.1 { d.ghost.drop() } else {
+                Spring.scale(d.ghost, from: from, to: 1, about: NSPoint(x: f.midX, y: f.minY + d.ghost.iconFrame.midY))
+            }
             settling = (d.ghost, timer(0.42) { [weak self] in self?.finishSettling() })
         } else {
             grid.hiddenID = nil; folderGrid.hiddenID = nil

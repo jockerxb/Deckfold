@@ -4,7 +4,7 @@
 #   ./make-app.sh --universal  Apple 芯片 + Intel，并打包 dist/Deckfold.zip
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION=0.3.1
+VERSION=0.3.2
 BUILD=$(git rev-list --count HEAD 2>/dev/null || echo 1)
 APP=dist/Deckfold.app
 BIN=$(mktemp -d)/Deckfold
@@ -30,7 +30,7 @@ DEV=$(xcode-select -p)
 if [ -x "$DEV/usr/bin/actool" ]; then
   T=$(mktemp -d)
   DEVELOPER_DIR="$DEV" xcrun --sdk macosx actool --compile "$T" --platform macosx --minimum-deployment-target 14.0 \
-    --app-icon AppIcon --output-partial-info-plist "$T/icon.plist" design/icons/AppIcon.icon >/dev/null
+    --app-icon AppIcon --output-partial-info-plist "$T/icon.plist" "$PWD/design/icons/AppIcon.icon" >/dev/null
   cp "$T/Assets.car" "$APP/Contents/Resources/"
   ICON_KEY="<key>CFBundleIconName</key><string>AppIcon</string>"
 else
