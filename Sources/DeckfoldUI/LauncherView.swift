@@ -775,11 +775,8 @@ public final class LauncherView: NSView, NSTextFieldDelegate, NSDraggingSource {
         return es
     }
 
-    /// 程序坞图标的大小（系统设置里「大小」滑块）
-    private var dockTileSize: CGFloat {
-        let v = UserDefaults(suiteName: "com.apple.dock")?.double(forKey: "tilesize") ?? 0
-        return v > 0 ? v : 48
-    }
+    /// 程序坞图标的大小（系统设置里「大小」滑块），由 AppController 读好传进来
+    public var dockTileSize: CGFloat = 48
 
     /// 离程序坞多近：0 = 还远，1 = 已经贴上。光标离开网格、进到网格和程序坞之间的空白后开始变化
     private func dockProgress(_ p: NSPoint) -> CGFloat {
@@ -872,7 +869,8 @@ public final class LauncherView: NSView, NSTextFieldDelegate, NSDraggingSource {
     }
 
     public func draggingSession(_ s: NSDraggingSession, sourceOperationMaskFor c: NSDraggingContext) -> NSDragOperation {
-        c == .outsideApplication ? [.copy, .link, .generic, .delete] : [] // .delete：允许放到程序坞的废纸篓
+        // 不给 .copy / .generic：越过程序坞放到访达或桌面时，会复制（甚至移动）整个 App。.link 最多生成替身；.delete：程序坞的废纸篓
+        c == .outsideApplication ? [.link, .delete] : []
     }
 
     private struct DockDrag {

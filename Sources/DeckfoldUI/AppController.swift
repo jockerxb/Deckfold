@@ -70,7 +70,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         let guided = UserDefaults.standard.bool(forKey: Self.guideKey)
         if hotKey.state == .failed, guided { // 还没引导过的，引导里会提示
             startupNote = true
-            let msg = L("快捷键 %@ 注册失败，可以在“⋯”菜单里更改。", hotKey.config.label)
+            let msg = L("快捷键 %@ 注册失败，可以在“⋯ → 设置…”里更改。", hotKey.config.label)
             DispatchQueue.main.async { self.alert(L("快捷键不可用"), msg) }
         }
         if !guided { startGuide() }
@@ -129,11 +129,12 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         var insets = NSEdgeInsets(top: 0, left: v.minX - f.minX, bottom: v.minY - f.minY, right: f.maxX - v.maxX)
         // 程序坞在底部且自动隐藏：系统不算它的位置，但滑出来会盖住页码圆点。按滑出来的高度（图标 + 上下边距）照样让位
         let dock = UserDefaults(suiteName: "com.apple.dock")
+        let tile = dock?.double(forKey: "tilesize") ?? 0, dockTile = tile > 0 ? tile : 48 // 系统设置里「大小」滑块
         if insets.bottom == 0, dock?.bool(forKey: "autohide") == true, (dock?.string(forKey: "orientation") ?? "bottom") == "bottom" {
-            let tile = dock?.double(forKey: "tilesize") ?? 0
-            insets.bottom = (tile > 0 ? tile : 48) + 26
+            insets.bottom = dockTile + 26
         }
         view.dockInsets = insets
+        view.dockTileSize = dockTile
         // 自动隐藏在左右两侧：不让位，贴边才算拖到程序坞
         let side = dock?.string(forKey: "orientation")
         view.hiddenDockEdge = insets.left == 0 && insets.right == 0 && dock?.bool(forKey: "autohide") == true
@@ -252,17 +253,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
             UserDefaults.standard.set(on, forKey: Self.menuBarKey)
             self?.updateStatusItem()
         }
-        a.loginItem = { LoginItem.isOn }
-        a.setLoginItem = { [weak self] on in DispatchQueue.main.async { self?.setLoginItem(on); self?.view.settings?.refresh() } }
-        a.pinch = { [weak self] in Trackpad.shared.isAvailable ? self?.pinchOn : nil }
-        a.setPinch = { [weak self] on in
-            UserDefaults.standard.set(true, forKey: Self.pinchHintKey) // 这一行的说明里已经讲了要关系统手势
-            if self?.pinchOn != on { self?.togglePinch() }
-        }
-        a.openTrackpadSettings = { [weak self] in
-            self?.hide()
-            self?.openTrackpadSettings()
-        }
+        a.startup = startupActions()
         a.hotCorner = { HotCorner.saved }
         a.setHotCorner = { [weak self] c in c.save(); self?.corners.set(c) }
         a.version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
@@ -324,22 +315,29 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         var a = OnboardingView.Actions()
         a.hotKey = { [weak self] in (self?.hotKey.config.label ?? "", self?.hotKey.state == .ok) }
         a.changeHotKey = { [weak self] in DispatchQueue.main.async { self?.changeShortcut() } }
+        a.startup = startupActions()
+        a.done = { [weak self] in
+            UserDefaults.standard.set(true, forKey: Self.guideKey)
+            self?.view.endOnboarding()
+        }
+        view.startOnboarding(OnboardingView(a))
+    }
+
+    /// 欢迎页、设置共用的开关
+    private func startupActions() -> StartupActions {
+        var a = StartupActions()
         a.loginItem = { LoginItem.isOn }
-        a.setLoginItem = { [weak self] on in DispatchQueue.main.async { self?.setLoginItem(on); self?.view.onboarding?.refresh() } }
+        a.setLoginItem = { [weak self] on in DispatchQueue.main.async { self?.setLoginItem(on); self?.view.overlay?.refresh() } }
         a.pinch = { [weak self] in Trackpad.shared.isAvailable ? self?.pinchOn : nil }
         a.setPinch = { [weak self] on in
-            UserDefaults.standard.set(true, forKey: Self.pinchHintKey) // 引导里已经说过了
+            UserDefaults.standard.set(true, forKey: Self.pinchHintKey) // 那一行的说明里已经讲了要关系统手势，不再弹提示
             if self?.pinchOn != on { self?.togglePinch() }
         }
         a.openTrackpadSettings = { [weak self] in
             self?.hide()
             self?.openTrackpadSettings()
         }
-        a.done = { [weak self] in
-            UserDefaults.standard.set(true, forKey: Self.guideKey)
-            self?.view.endOnboarding()
-        }
-        view.startOnboarding(OnboardingView(a))
+        return a
     }
 
     /// 登录时打开。被用户在系统设置里关掉过的，要去系统设置里打开。

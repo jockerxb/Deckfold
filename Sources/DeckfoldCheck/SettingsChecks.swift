@@ -27,8 +27,8 @@ func settingsChecks() {
     a.language = { lang }; a.setLanguage = { lang = $0 }
     a.iconShown = { icon }; a.setIconShown = { icon = $0 }
     a.hotCorner = { corner }; a.setHotCorner = { corner = $0 }
-    a.loginItem = { login }; a.setLoginItem = { login = $0 }
-    a.pinch = { pinch }; a.setPinch = { pinch = $0 }; a.openTrackpadSettings = { trackpad += 1 }
+    a.startup.loginItem = { login }; a.startup.setLoginItem = { login = $0 }
+    a.startup.pinch = { pinch }; a.startup.setPinch = { pinch = $0 }; a.startup.openTrackpadSettings = { trackpad += 1 }
     a.version = "0.2"; a.checkUpdate = { pending = $0 }; a.openPage = { opened.append($0) }; a.openGitHub = { github += 1 }
     a.done = { done += 1; v.endOverlay() }
     func start() { v.startOverlay(SettingsView(a)); v.layoutSubtreeIfNeeded() }
@@ -43,6 +43,8 @@ func settingsChecks() {
     check(s().titleText == "设置" && v.onboarding == nil, "打开设置")
     check(s().updateText == "Deckfold 0.2", "标题下显示当前版本，后面是检查更新链接")
     check(w.firstResponder === v, "设置期间焦点不在搜索框")
+    func images(_ n: NSView) -> [NSImageView] { n.subviews.flatMap { (($0 as? NSImageView).map { [$0] } ?? []) + images($0) } }
+    check(images(s()).count == 7 && images(s()).allSatisfy { ($0.image?.size.width ?? 0) > 0 }, "App 图标和每行的图标都存在（系统没有的符号会显示成空白）")
     for c in controls(s()) {
         let p = c.convert(NSPoint(x: c.bounds.midX, y: c.bounds.midY), to: v.superview)
         check(v.hitTest(p) === c, "控件能点到：\((c as? NSButton)?.title ?? "开关")")
@@ -64,7 +66,6 @@ func settingsChecks() {
     cp.selectItem(at: 4); cp.sendAction(cp.action, to: cp.target)
     check(corner == .bottomRight && cp.indexOfSelectedItem == 4, "选触发角")
     check(s().cornerText.isEmpty || s().cornerText == "系统触发角也用了这个角", "触发角只在和系统冲突时有说明")
-    check(NSImage(systemSymbolName: "rectangle.inset.topright.filled", accessibilityDescription: nil) != nil, "触发角图标存在")
     button("检查更新").performClick(nil)
     check(s().updateState == "checking" && !button("检查更新").isEnabled, "检查中按钮不可点")
     pending?(.upToDate); check(s().updateText == "已是最新版本 0.2" && button("检查更新").isEnabled, "已是最新")

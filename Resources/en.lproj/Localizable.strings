@@ -13,7 +13,7 @@
 "可以使用。" = "This combination is available.";
 "其他 App 也在用这个组合，两边可能同时响应。" = "Another app also uses this combination. Both may respond.";
 "这个组合不可用，请换一个。" = "This combination is not available. Try another one.";
-"快捷键 %@ 注册失败，可以在“⋯”菜单里更改。" = "The shortcut %@ could not be registered. You can change it in the “⋯” menu.";
+"快捷键 %@ 注册失败，可以在“⋯ → 设置…”里更改。" = "The shortcut %@ could not be registered. You can change it in “⋯ > Settings…”.";
 "快捷键不可用" = "Shortcut Unavailable";
 "快捷键没有保存" = "The Shortcut Was Not Saved";
 "这个组合被占用了，请换一个" = "Already in use. Choose another one";

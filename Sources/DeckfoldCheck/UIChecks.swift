@@ -342,8 +342,8 @@ func guideChecks() {
     func start() {
         var a = OnboardingView.Actions()
         a.hotKey = { ("⌥Space", usable) }; a.changeHotKey = { changed += 1 }
-        a.openTrackpadSettings = { opened += 1 }; a.pinch = { pinch }; a.setPinch = { pinch = $0 }
-        a.loginItem = { login }; a.setLoginItem = { login = $0 }
+        a.startup.openTrackpadSettings = { opened += 1 }; a.startup.pinch = { pinch }; a.startup.setPinch = { pinch = $0 }
+        a.startup.loginItem = { login }; a.startup.setLoginItem = { login = $0 }
         a.done = { done += 1; v.endOnboarding() }
         v.startOnboarding(OnboardingView(a))
         v.layoutSubtreeIfNeeded()
@@ -358,6 +358,8 @@ func guideChecks() {
     }
     start(); v.prepareToShow()
     check(v.onboarding!.titleText == "欢迎使用 Deckfold" && v.onboarding!.rowCount == 3, "一页三项")
+    func images(_ n: NSView) -> [NSImageView] { n.subviews.flatMap { (($0 as? NSImageView).map { [$0] } ?? []) + images($0) } }
+    check(images(v.onboarding!).count == 4 && images(v.onboarding!).allSatisfy { ($0.image?.size.width ?? 0) > 0 }, "App 图标和每行的图标都存在（系统没有的符号会显示成空白）")
     check(w.firstResponder === v, "引导期间焦点不在搜索框")
     check(switches().count == 2 && switches().allSatisfy { $0.state == .off }, "两个开关，默认关")
     press("更改…"); check(changed == 1, "更改快捷键")

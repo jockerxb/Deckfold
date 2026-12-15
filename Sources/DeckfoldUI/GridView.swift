@@ -218,7 +218,7 @@ final class GridView: NSView {
     var selectedTile: Tile? { selectedID.flatMap { views[$0]?.tile } }
 }
 
-final class FlippedView: NSView {
+class FlippedView: NSView {
     override var isFlipped: Bool { true }
 }
 

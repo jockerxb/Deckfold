@@ -112,7 +112,6 @@ final class TileView: NSView {
         s.addAttribute(.paragraphStyle, value: p, range: NSRange(location: 0, length: s.length))
         label.attributedStringValue = s
     }
-    var showsNewDot: Bool { label.attributedStringValue.string.hasPrefix("● ") }
 
     /// 拿起：略微放大
     func lift() { Spring.scale(self, from: 1, to: 1.1, about: iconCenter) }
