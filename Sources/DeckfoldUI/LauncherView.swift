@@ -471,7 +471,8 @@ public final class LauncherView: NSView, NSTextFieldDelegate, NSDraggingSource {
         let p = convert(e.locationInWindow, from: nil)
         let was = press
         press = nil
-        if drag != nil { updateDrag(p); endDrag(); return }
+        // 朝程序坞去时（held）不再算落点：底下的空白会被算成最后一排，App 会被挪走。直接飞回原位
+        if let d = drag { if !d.held { updateDrag(p) }; endDrag(); return }
         if let g = swipeGrid { swipeGrid = nil; g.endSwipe(velocity: lastDX); return }
         switch was {
         case .tile(let t, let g):
@@ -580,7 +581,7 @@ public final class LauncherView: NSView, NSTextFieldDelegate, NSDraggingSource {
         var baseIcon: CGFloat = 0, scale: CGFloat = 1 // 靠近程序坞时缩小
         var custom = false          // transform 由 scaleGhost 接管（不再是 lift 的动画）
         var pivot = NSPoint.zero    // 缩放中心：光标
-        var held = false            // 朝程序坞去，原位置暂时还给这个 App
+        var held = false            // 朝程序坞去：不参与排位，其他图标回原处，原位置空着
         init(id: UUID, isFolder: Bool, ghost: TileView, grab: NSPoint, layout: Layout, folder: UUID?) {
             self.id = id; self.isFolder = isFolder; self.ghost = ghost; self.grab = grab
             base = layout; working = layout; self.folder = folder

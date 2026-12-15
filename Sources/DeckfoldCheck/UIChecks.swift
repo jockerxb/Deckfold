@@ -326,6 +326,18 @@ func dispatchChecks() {
     check(!v.isDragging, "真实派发：松手后拖拽结束（没有卡住）")
     check(!v.isSettling && v.subviews.filter { String(describing: type(of: $0)) == "TileView" }.isEmpty, "落位动画结束，没有残影")
     check(model.layout.folder(containing: a.id) == nil, "真实派发：App 已移到主屏幕")
+    // 朝程序坞拖、还没碰到就松手：飞回原位，布局不变
+    v.dockInsets = NSEdgeInsets(top: 0, left: 0, bottom: 80, right: 0); v.layoutSubtreeIfNeeded(); spin(0.3)
+    let before = model.layout, mover = model.layout.pages[0][1].id
+    let mp = v.center(of: mover)!, near = NSPoint(x: 760, y: 982 - 80 - 40)
+    send(.leftMouseDown, mp)
+    send(.leftMouseDragged, NSPoint(x: mp.x + 30, y: mp.y + 10)); spin(0.05)
+    send(.leftMouseDragged, NSPoint(x: 760, y: 700)); spin(0.3)
+    send(.leftMouseDragged, near); spin(0.3)
+    check(v.isDragging, "靠近程序坞还在拖（没碰到不交给系统）")
+    send(.leftMouseUp, near); spin(0.8)
+    check(!v.isDragging && model.layout == before, "靠近程序坞松手：回到原位，不挪到最后一排")
+    v.dockInsets = NSEdgeInsets(); v.layoutSubtreeIfNeeded()
     // 任何位置的鼠标事件都归主视图，只有两个输入框例外
     for p in [c, NSPoint(x: 760, y: 500), NSPoint(x: 5, y: 5)] { check(v.hitTest(v.convert(p, to: v.superview)) === v, "命中归主视图 \(p)") }
     w.orderOut(nil)

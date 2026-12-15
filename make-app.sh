@@ -4,7 +4,7 @@
 #   ./make-app.sh --universal  Apple 芯片 + Intel，并打包 dist/Deckfold.zip
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION=0.3.5
+VERSION=0.3.6
 BUILD=$(git rev-list --count HEAD 2>/dev/null || echo 1)
 APP=dist/Deckfold.app
 BIN=$(mktemp -d)/Deckfold
