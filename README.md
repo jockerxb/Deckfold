@@ -1,20 +1,25 @@
-<p align="center"><img src="design/banner/banner.zh-CN.png" alt="Deckfold" width="100%"></p>
+<p align="center"><img src="design/banner/banner.zh-CN.png" alt="Deckfold 启动器：macOS Tahoe 启动台替代" width="100%"></p>
 
 <p align="center"><b>简体中文</b> · <a href="README.en.md">English</a></p>
 
 <p align="center">
-  <a href="https://github.com/jockerxb/Deckfold/releases/latest/download/Deckfold.zip"><img src="design/banner/download.zh-CN.png" alt="下载 macOS 版" width="320"></a>
+  <a href="https://github.com/jockerxb/Deckfold-Launchpad/releases/latest/download/Deckfold.zip"><img src="design/banner/download.zh-CN.png" alt="下载 macOS 版" width="320"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/jockerxb/Deckfold/releases/latest"><img src="https://img.shields.io/github/v/release/jockerxb/Deckfold?label=version" alt="version"></a>
+  <a href="https://github.com/jockerxb/Deckfold-Launchpad/releases/latest"><img src="https://img.shields.io/github/v/release/jockerxb/Deckfold-Launchpad?label=version" alt="version"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-lightgrey" alt="macOS 14+">
   <img src="https://img.shields.io/badge/Apple%20silicon%20%2B%20Intel-lightgrey" alt="Apple silicon + Intel">
-  <img src="https://img.shields.io/github/license/jockerxb/Deckfold" alt="GPL-3.0">
+  <img src="https://img.shields.io/github/license/jockerxb/Deckfold-Launchpad" alt="GPL-3.0">
 </p>
 
-# Deckfold
+# Deckfold 启动器
 
-把 macOS Tahoe 删掉的启动台找回来。按 ⌥Space 打开，用法和原来一样。
+**macOS Tahoe（26）删掉的启动台，找回来。**
+
+Deckfold 是一个免费开源的启动台替代品：全屏分页、文件夹、拖拽整理，和原来一样。第一次打开自动导入旧启动台的布局，图标还在原来的位置。按 ⌥Space 打开，打字就能搜，支持中文、拼音和首字母。
+
+开源免费 · 不收集数据 · macOS 14+
+<sub>啟動台替代 · Launchpad 替代 · Mac 全屏启动器</sub>
 
 - **原汁原味**：7×5 分页、文件夹、拖拽整理，能直接拖进程序坞或废纸篓，背景随壁纸变化
 - **无缝迁移**：首次打开自动导入旧启动台的布局
@@ -30,11 +35,25 @@ macOS 14 或更高，Apple 芯片或 Intel。
 
 **只在 macOS 27、Apple 芯片上测试过。** 其他版本和 Intel 能编译，但没有测试过，欢迎反馈。
 
+## 常见问题
+
+### macOS Tahoe 的启动台去哪了？
+macOS Tahoe（26）删掉了启动台，改成聚焦里的「App」列表。它没有分页和文件夹，也不能拖拽整理。Deckfold 把原来的启动台找回来。
+
+### 怎么恢复启动台？能导入原来的布局吗？
+装好 Deckfold 第一次打开，会自动读取旧启动台的布局，页面、文件夹和图标位置都和原来一样。从 macOS 15 或更早升级上来的 Mac 都能导入。
+
+### 和系统自带的「App」有什么不同？
+Deckfold 和原来的启动台一样：全屏、7×5 分页、文件夹、拖拽整理、拖进程序坞。也支持四指捏合打开，需要先在设置里开启。
+
+### 免费吗？会收集数据吗？
+免费开源，不收集任何数据。只有你点「检查更新」时才会连接 GitHub。
+
 ## 安装
 
 <p align="center"><img src="design/banner/install.zh-CN.png" alt="安装步骤" width="100%"></p>
 
-1. **[下载 Deckfold.zip](https://github.com/jockerxb/Deckfold/releases/latest/download/Deckfold.zip)**，双击解压
+1. **[下载 Deckfold.zip](https://github.com/jockerxb/Deckfold-Launchpad/releases/latest/download/Deckfold.zip)**，双击解压
 2. **把 `Deckfold.app` 拖进“应用程序”文件夹。** 不要在“下载”里直接打开：系统会把它放到临时位置运行，启动器里也看不到它自己
 3. 从“应用程序”里打开
 

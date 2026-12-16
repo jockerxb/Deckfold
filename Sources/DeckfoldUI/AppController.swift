@@ -259,7 +259,7 @@ public final class AppController: NSObject, NSApplicationDelegate, NSWindowDeleg
         a.version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
         a.checkUpdate = { done in UpdateCheck.run(current: a.version, done: done) }
         a.openPage = { [weak self] url in self?.hide(); NSWorkspace.shared.open(url) }
-        a.openGitHub = { [weak self] in self?.hide(); NSWorkspace.shared.open(URL(string: "https://github.com/jockerxb/Deckfold")!) }
+        a.openGitHub = { [weak self] in self?.hide(); NSWorkspace.shared.open(URL(string: "https://github.com/jockerxb/Deckfold-Launchpad")!) }
         a.done = { [weak self] in self?.view.endOverlay() }
         show()
         view.startOverlay(SettingsView(a))

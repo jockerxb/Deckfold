@@ -7,8 +7,8 @@ func settingsChecks() {
     // 版本比较和解析
     check(UpdateCheck.isNewer("v0.3", than: "0.2") && UpdateCheck.isNewer("0.10", than: "0.9") && UpdateCheck.isNewer("1.0.1", than: "1.0"), "新版本")
     check(!UpdateCheck.isNewer("v0.2", than: "0.2") && !UpdateCheck.isNewer("0.2", than: "0.2.0") && !UpdateCheck.isNewer("0.1", than: "0.2"), "不是新版本")
-    let json = #"{"tag_name":"v0.3","html_url":"https://github.com/jockerxb/Deckfold/releases/tag/v0.3"}"#.data(using: .utf8)!
-    check(UpdateCheck.parse(json, current: "0.2") == .newer(version: "0.3", page: URL(string: "https://github.com/jockerxb/Deckfold/releases/tag/v0.3")!), "解析出新版本")
+    let json = #"{"tag_name":"v0.3","html_url":"https://github.com/jockerxb/Deckfold-Launchpad/releases/tag/v0.3"}"#.data(using: .utf8)!
+    check(UpdateCheck.parse(json, current: "0.2") == .newer(version: "0.3", page: URL(string: "https://github.com/jockerxb/Deckfold-Launchpad/releases/tag/v0.3")!), "解析出新版本")
     check(UpdateCheck.parse(json, current: "0.3") == .upToDate, "已是最新")
     if case .failed = UpdateCheck.parse(Data("oops".utf8), current: "0.2") { check(true, "坏数据") } else { check(false, "坏数据") }
 
@@ -70,7 +70,7 @@ func settingsChecks() {
     check(s().updateState == "checking" && !button("检查更新").isEnabled, "检查中按钮不可点")
     pending?(.upToDate); check(s().updateText == "已是最新版本 0.2" && button("检查更新").isEnabled, "已是最新")
     button("检查更新").performClick(nil)
-    let page = URL(string: "https://github.com/jockerxb/Deckfold/releases/tag/v0.3")!
+    let page = URL(string: "https://github.com/jockerxb/Deckfold-Launchpad/releases/tag/v0.3")!
     pending?(.newer(version: "0.3", page: page)); check(s().updateText == "有新版本 0.3" && s().updateButtonTitle == "前往下载", "有新版本")
     button("前往下载").performClick(nil); check(opened == [page], "前往下载打开发布页")
     button("GitHub 主页").performClick(nil); check(github == 1, "GitHub 主页")

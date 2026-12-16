@@ -2,8 +2,8 @@ import Foundation
 
 /// 手动检查更新：只在用户点按钮时读一次 GitHub 上最新的 Release，不下载、不自动安装。
 public enum UpdateCheck {
-    public static let latestAPI = URL(string: "https://api.github.com/repos/jockerxb/Deckfold/releases/latest")!
-    public static let releasesPage = URL(string: "https://github.com/jockerxb/Deckfold/releases/latest")!
+    public static let latestAPI = URL(string: "https://api.github.com/repos/jockerxb/Deckfold-Launchpad/releases/latest")!
+    public static let releasesPage = URL(string: "https://github.com/jockerxb/Deckfold-Launchpad/releases/latest")!
 
     public enum Result: Equatable {
         case upToDate

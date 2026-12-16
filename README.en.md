@@ -1,20 +1,24 @@
-<p align="center"><img src="design/banner/banner.png" alt="Deckfold" width="100%"></p>
+<p align="center"><img src="design/banner/banner.png" alt="Deckfold – Launchpad alternative for macOS Tahoe" width="100%"></p>
 
 <p align="center"><a href="README.md">简体中文</a> · <b>English</b></p>
 
 <p align="center">
-  <a href="https://github.com/jockerxb/Deckfold/releases/latest/download/Deckfold.zip"><img src="design/banner/download.png" alt="Download for macOS" width="320"></a>
+  <a href="https://github.com/jockerxb/Deckfold-Launchpad/releases/latest/download/Deckfold.zip"><img src="design/banner/download.png" alt="Download for macOS" width="320"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/jockerxb/Deckfold/releases/latest"><img src="https://img.shields.io/github/v/release/jockerxb/Deckfold?label=version" alt="version"></a>
+  <a href="https://github.com/jockerxb/Deckfold-Launchpad/releases/latest"><img src="https://img.shields.io/github/v/release/jockerxb/Deckfold-Launchpad?label=version" alt="version"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-lightgrey" alt="macOS 14+">
   <img src="https://img.shields.io/badge/Apple%20silicon%20%2B%20Intel-lightgrey" alt="Apple silicon + Intel">
-  <img src="https://img.shields.io/github/license/jockerxb/Deckfold" alt="GPL-3.0">
+  <img src="https://img.shields.io/github/license/jockerxb/Deckfold-Launchpad" alt="GPL-3.0">
 </p>
 
 # Deckfold
 
-Brings back the Launchpad that macOS Tahoe removed. Press ⌥Space and use it the way you always did.
+**Launchpad is gone in macOS Tahoe (26). Get it back.**
+
+Deckfold is a free, open-source Launchpad replacement: full-screen pages, folders, drag to rearrange — just like before. On first launch it imports your old Launchpad layout, so your icons are right where you left them. Press ⌥Space and start typing to search.
+
+Free and open source · No data collected · macOS 14+
 
 - **Familiar**: 7×5 pages, folders, drag and drop (straight into the Dock or its Trash, too), background matches your wallpaper
 - **No setup**: imports your old Launchpad layout on first launch
@@ -30,11 +34,25 @@ macOS 14 or later, Apple silicon or Intel.
 
 **Only tested on macOS 27 with Apple silicon.** Other versions and Intel Macs build fine but have not been tested. Reports are welcome.
 
+## FAQ
+
+### Where did Launchpad go in macOS Tahoe?
+macOS Tahoe (26) removed Launchpad and replaced it with the Apps list in Spotlight, which has no pages, no folders and no drag to rearrange. Deckfold brings the old Launchpad back.
+
+### How do I get Launchpad back? Can I keep my old layout?
+Install Deckfold and open it once. It imports your old Launchpad layout automatically — same pages, same folders, icons in the same places. Works on any Mac upgraded from macOS 15 or earlier.
+
+### How is it different from the Apps view in Tahoe?
+Deckfold works like the old Launchpad: full screen, 7×5 pages, folders, drag to rearrange, drag into the Dock. You can also open it with a four-finger pinch (turn it on in Settings first).
+
+### Is it free? Does it collect data?
+Free and open source. No data is collected; it connects to GitHub only when you click Check for Updates.
+
 ## Install
 
 <p align="center"><img src="design/banner/install.png" alt="How to install" width="100%"></p>
 
-1. **[Download Deckfold.zip](https://github.com/jockerxb/Deckfold/releases/latest/download/Deckfold.zip)** and double-click it to unzip.
+1. **[Download Deckfold.zip](https://github.com/jockerxb/Deckfold-Launchpad/releases/latest/download/Deckfold.zip)** and double-click it to unzip.
 2. **Drag `Deckfold.app` into the `Applications` folder.** Don't open it from Downloads: macOS would run it from a temporary location, and it won't show up in the launcher.
 3. Open it from `Applications`.
 
